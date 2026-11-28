@@ -1,6 +1,7 @@
 import gzip
 import hashlib
 from pathlib import Path
+import runpy
 from types import SimpleNamespace
 import zipfile
 
@@ -11,7 +12,12 @@ import torch
 from data.amazon import parse
 from data.downloads import verify_p5_archive
 from data.processed import ItemData, RecDataset, validate_features
-from scripts.review_smoke import prepare_fixture
+
+# This is a source-tree verification script, not an installed Python package.
+# Load it explicitly so the pytest console command works like python -m pytest.
+prepare_fixture = runpy.run_path(
+    str(Path(__file__).resolve().parents[1] / "scripts" / "review_smoke.py")
+)["prepare_fixture"]
 
 
 @pytest.fixture
