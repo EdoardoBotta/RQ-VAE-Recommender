@@ -1,10 +1,44 @@
-# Memory planning and measured setups
+# RAM planning and measured setups
 
-Memory depends on the text encoder, dataset preprocessing, training model,
-batch size, and decoding beam count. **Weight-download size is not a runtime
-RAM requirement.** Preprocessing and cached-feature training have different
-costs. The original XXL configuration is unsuitable for the reviewer's 8 GB
-setup; smaller-encoder verification configurations are provided below.
+## Simple RAM planning targets
+
+Use the following round capacities to plan a setup by encoder, dataset, and
+model configuration. These are **recommended starting budgets, not verified
+minimum requirements**. They do not depend on a particular processor brand or
+machine model. GB in this table means `10**9` bytes.
+
+| Workflow | Configuration | Recommended RAM budget |
+| --- | --- | ---: |
+| Tiny complete verification | 32 synthetic items, MiniLM, smoke configs | **4 GB** |
+| MiniLM + RQ-VAE tokenizer | Beauty or ML1M, including feature preprocessing | **8 GB** |
+| MiniLM + RQ-VAE tokenizer | Full ML32M, including feature preprocessing | **32 GB** |
+| Default sentence-T5-XXL + RQ-VAE tokenizer | Beauty or ML1M, including feature preprocessing | **32 GB** |
+| Default sentence-T5-XXL + RQ-VAE tokenizer | Full ML32M, including feature preprocessing | **64 GB** |
+| Small Beauty retriever | 1 layer, width 64, batch 32, 2 beams; cached features | **8 GB** |
+| Standard Beauty retriever, smaller batch | 4 layers, width 384, batch 64, 10 beams; cached features | **8 GB** |
+| Standard Beauty retriever, full batch | 4 layers, width 384, batch 640, 10 beams; cached features | **32 GB** |
+
+Assumptions: one process, the repository's data/history sizes, and ordinary
+FP32 model storage without offloading. The text encoder is used for inference,
+not fine-tuned. MiniLM encoding uses batch 32; XXL uses batch 2. Retriever rows
+assume the tokenizer checkpoint and matching processed features already exist.
+For an end-to-end workflow, plan for the largest budget among its stages;
+the tokenizer and retriever train separately.
+
+The budgets round up to capacity tiers with room for the OS, framework, data,
+and temporary allocations. MiniLM and retriever budgets are estimates informed
+by the short profiles below; not every row was measured on CPU or at the listed
+capacity. XXL budgets additionally use the weight-storage estimate below and
+are not validated by a complete default-encoder run. They are planning estimates
+from this project, not vendor specifications or guaranteed hardware minima.
+
+Actual peaks still vary with runtime and implementation. A separate GPU also
+needs sufficient VRAM; these system-RAM budgets are not VRAM requirements or
+a guarantee of GPU compatibility. Larger batches, histories, models, catalogs,
+or concurrent jobs require reassessment. **Model download size is not a RAM
+requirement.** The original XXL setup failed on the reviewer's 8 GB machine.
+For the distinction between weights, optimizer state, activations, and temporary
+buffers, see Hugging Face's [model memory anatomy](https://huggingface.co/docs/transformers/v4.37.0/en/model_memory_anatomy).
 
 ## Measured profiles
 

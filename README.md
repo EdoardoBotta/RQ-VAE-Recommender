@@ -102,24 +102,27 @@ roughly 91 MB of model weights).
 
 ### Memory planning
 
-Measured short runs in the `rqvae` environment on an Apple M4 Pro with 48 GiB
-unified memory gave the following figures. These are observations, not verified
-minimum machine capacities.
+Use these round **RAM planning budgets** for a single process. They are
+estimates with headroom, not tested minimums, and are organized by workload
+rather than processor or machine model.
 
-| Setup | Peak process RAM (RSS) | Sampled MPS driver allocations |
-| --- | ---: | ---: |
-| Tiny CPU verification | 0.59 GiB | N/A |
-| Real Beauty preprocessing and CPU tokenizer | 2.98 GiB | N/A |
-| Real Beauty small CPU retriever | 1.20 GiB | N/A |
-| Real Beauty original-size MPS retriever, batch 640 | 1.43 GiB | 15.54 GiB |
-| Same MPS retriever, batch 64 | 1.50 GiB | 2.35 GiB |
+| Setup | Recommended RAM budget |
+| --- | ---: |
+| Tiny complete verification | **4 GB** |
+| MiniLM + RQ-VAE tokenizer, Beauty or ML1M, including preprocessing | **8 GB** |
+| MiniLM + RQ-VAE tokenizer, full ML32M, including preprocessing | **32 GB** |
+| Default sentence-T5-XXL + tokenizer, Beauty or ML1M, including preprocessing | **32 GB** |
+| Default sentence-T5-XXL + tokenizer, full ML32M, including preprocessing | **64 GB** |
+| Small Beauty retriever, batch 32, 2 beams | **8 GB** |
+| Standard Beauty retriever, batch 64, 10 beams | **8 GB** |
+| Standard Beauty retriever, batch 640, 10 beams | **32 GB** |
 
-RAM and MPS allocator counters can overlap; do not add these columns into an
-exact unified-memory requirement. Preprocessing, cache state, model dimensions,
-and beam count matter. ML32M preprocessing used substantially more host RAM.
-See [memory planning and measured setups](docs/hardware-requirements.md) for the
-full table, XXL weight-only estimates, unmeasured CUDA/precision cases, and how
-to profile your own setup.
+Retriever budgets assume cached features and a compatible tokenizer checkpoint.
+The stages run separately: use the largest budget for your selected workflow.
+These are system-RAM estimates assuming FP32 model storage without offloading;
+GPU VRAM must be assessed separately. GB means `10**9` bytes. See the
+[RAM planning guide](docs/hardware-requirements.md) for exact model dimensions,
+assumptions, measured profiles, and limitations of the XXL estimates.
 
 ### Complete CPU verification
 

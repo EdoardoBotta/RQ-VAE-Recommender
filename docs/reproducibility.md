@@ -42,10 +42,11 @@ tests. Their runtime and memory needs depend strongly on the dataset, embedding
 model, batch size, and accelerator. Weights & Biases logging is optional and can
 be disabled with `train.wandb_logging=False` in a gin configuration.
 
-See [memory planning and measured setups](hardware-requirements.md) for CPU/MPS
-profiles, fresh versus cached preprocessing, the XXL weight-only estimate, and
-the limits of translating measurements into hardware requirements. Real-data
-CPU-check configurations and a memory-profiling command are provided there.
+See the [RAM planning guide](hardware-requirements.md) for round budgets by
+encoder, dataset, and retriever size, followed by the supporting CPU/MPS profiles,
+fresh versus cached preprocessing, and XXL weight-only estimates. The budgets
+are estimates rather than tested minima. Real-data CPU-check configurations
+and a memory-profiling command are provided there.
 
 ## Text encoders and caches
 
