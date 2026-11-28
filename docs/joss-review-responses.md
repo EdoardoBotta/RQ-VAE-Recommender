@@ -1,7 +1,7 @@
 # Draft JOSS reviewer responses
 
-Author review required. These responses have not been posted. Replace
-`[REVISION_LINK]` with the published PR/commit and complete the marked personal
+Author review required. These responses have not been posted to the JOSS
+thread. The revision is published in PR #77. Complete the marked personal
 history and maintenance sections before posting. Do not include the private
 security report in public responses.
 
@@ -31,7 +31,7 @@ Progress is tracked by reviewer in
 ## Status update to the editor and all reviewers
 
 Thank you for the reviews and for your patience. I have prepared revisions at
-[REVISION_LINK] addressing the supported workflow scope, configurable text
+https://github.com/EdoardoBotta/RQ-VAE-Recommender/pull/77 addressing the supported workflow scope, configurable text
 preprocessing, example configurations, dependency cleanup, dataset integrity,
 and citation metadata. The paper now states that Amazon Reviews supports both
 training stages, while MovieLens supports semantic-ID tokenizer training only.
@@ -50,7 +50,7 @@ thread when those steps are complete.
 ## Reply to @aishukamal
 
 Thank you for the review and your November follow-up. I have addressed the
-MovieLens scope mismatch in [REVISION_LINK]. The paper now explicitly limits
+MovieLens scope mismatch in https://github.com/EdoardoBotta/RQ-VAE-Recommender/pull/77. The paper now explicitly limits
 end-to-end retrieval training and evaluation to Amazon Reviews, and describes
 MovieLens 1M/32M as tokenizer-training workflows. I also removed the stale
 MovieLens decoder config so the repository no longer presents it as runnable.
@@ -80,7 +80,7 @@ still require author review and posting.
 ## Reply to @theRizwan
 
 Thank you for the detailed reproduction and linked issues. Revisions are at
-[REVISION_LINK]. Point by point:
+https://github.com/EdoardoBotta/RQ-VAE-Recommender/pull/77. Point by point:
 
 - **#72 — preprocessing resources:** both training functions now expose the
   text encoder, revision, encoding batch size, and device through gin. The
@@ -125,7 +125,7 @@ issue/PR responses before describing the tracker follow-through as completed.]
 
 ## Reply to @nehak2018
 
-Thank you for the review and the Windows installation check. In [REVISION_LINK]:
+Thank you for the review and the Windows installation check. In https://github.com/EdoardoBotta/RQ-VAE-Recommender/pull/77:
 
 - The paper now limits the two-stage retrieval workflow to Amazon Reviews and
   explicitly states that MovieLens supports tokenizer training only. The stale
@@ -156,7 +156,7 @@ that research use from the currently unsupported MovieLens retrieval stage.
 
 ## Final follow-through before requesting completed checklists
 
-- Publish the reviewed changes as a PR/commit and insert its link above.
+- Review the changes published in PR #77 and its validation results.
 - Complete the author's personal-history and maintenance statements.
 - Assess and verify the private security finding, coordinating privately.
 - Complete the final release/archive process in `docs/release-plan.md`.

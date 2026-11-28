@@ -1,7 +1,7 @@
 # JOSS review revision checklist
 
 Updated: 2026-11-28. Changes are prepared on `joss-review-revisions`; see its
-pull request for publication, CI, and merge status.
+[PR #77](https://github.com/EdoardoBotta/RQ-VAE-Recommender/pull/77) for CI and merge status.
 
 Checked items mean our implementation, verification, or draft is complete at
 the stated scope. They do not mean a GitHub issue is closed, a change has been
@@ -93,7 +93,7 @@ fix. None of the reviewer's boxes has been changed by us.
 - [x] Response drafts organized by reviewer in
   [joss-review-responses.md](joss-review-responses.md).
 - [ ] Author reviews the code, manuscript, factual statements, and replies.
-- [ ] Publish the revision commit/PR and replace `[REVISION_LINK]` in responses.
+- [x] Published revision PR #77 and inserted its link in response drafts.
 - [ ] Run remote CI and generate/inspect the revised JOSS paper PDF.
 - [ ] Complete the final release/archive process after security follow-up.
 - [ ] Post approved responses and fix/evidence links, then ask reviewers to

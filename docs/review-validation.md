@@ -107,6 +107,8 @@ training convergence or reproduce the original TIGER benchmark results.
   #27 is present as merge commit `6fa2b6f`.
 - The JOSS PDF workflow is present, but no revised paper PDF has been generated
   locally because this environment has neither Docker nor a Pandoc/TeX stack.
-  The workflow must run after the paper changes are published.
-- Ubuntu/Windows CI and the new manually triggered actual-encoder workflow
-  have not been run remotely for these unpublished revisions.
+  The PR workflow must generate the proof, which still needs inspection.
+- Automated Ubuntu CI and the paper-PDF workflow are tracked on
+  [PR #77](https://github.com/EdoardoBotta/RQ-VAE-Recommender/pull/77). Their
+  current status is recorded by GitHub. Windows execution and the manually
+  triggered actual-encoder workflow have not been retested remotely.
