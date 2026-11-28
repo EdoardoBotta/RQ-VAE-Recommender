@@ -107,8 +107,11 @@ fix. None of the reviewer's boxes has been changed by us.
   explicit short-run/encoder overrides; source-tree command forms, tokenizer
   resume, checkpoint loads and full Beauty ranking evaluation also passed.
   [Command matrix and limitations](readme-command-validation.md).
-- [x] Response drafts organized by reviewer in
-  [joss-review-responses.md](joss-review-responses.md).
+- [x] Response draft uses one paragraph per reviewer, starting with their tag,
+  in [joss-review-responses.md](joss-review-responses.md). It explicitly identifies
+  MiniLM as an optional encoder newly introduced during the Codex-assisted review
+  revisions, explains the required tokenizer retraining, and distinguishes its
+  functionality checks from validation of the original XXL workflow or quality.
 - [ ] Author reviews the code, manuscript, factual statements, and replies.
 - [x] Author supplied community-influence, sole-maintainer, and seven-month
   development-pause facts; incorporated without additional commitments.
