@@ -18,6 +18,9 @@ checklists.
   Real MiniLM encoding and both training stages passed on a small synthetic
   fixture; full Amazon Beauty preprocessing also passed for 12,101 items.
   Evidence: [validation](review-validation.md), [reproducibility](reproducibility.md).
+  The later [README command audit](readme-command-validation.md) also verifies
+  the real-data training entry points in the rqvae conda environment on MPS,
+  with the documented short-run/encoder overrides and cold-cache limitations.
 - [x] **#73: stale MovieLens decoder config and workflow claims.** Removed the
   invalid config, qualified the paper, and clarified the unsupported-dataset
   error. MovieLens tokenizer backends have fixture regression checks.
@@ -52,8 +55,9 @@ checklists.
 - [x] **Minor: W&B behavior.** Shipped configs disable logging; opt-in behavior
   is documented.
 - [x] **Minor: MovieLens 1M tokenizer example.** Added a gin config, verified
-  config parsing, and tested preprocessing using a fixture. This is not a claim
-  that a full public MovieLens training run was executed.
+  config parsing, and completed public ML1M preprocessing plus a two-step
+  tokenizer training/evaluation/checkpoint run on MPS. This is not a claim of
+  training convergence or benchmark reproduction.
 
 Outstanding reviewer checklist areas: Good practices still depends on the
 security finding and final release; Functionality/Installation instructions
@@ -93,8 +97,13 @@ fix. None of the reviewer's boxes has been changed by us.
 
 ## Shared publication and verification steps
 
-- [x] Local regression suite: 29 tests passed; 92% coverage over the measured
-  source-module groups. Source and wheel builds passed.
+- [x] Current local regression suite in the rqvae conda environment: **38 tests
+  passed**, **91% coverage** over the measured source-module groups. The earlier
+  29-case suite and its 92% result remain recorded as historical validation.
+- [x] README command families checked on real Beauty, ML1M and ML32M data with
+  explicit short-run/encoder overrides; source-tree command forms, tokenizer
+  resume, checkpoint loads and full Beauty ranking evaluation also passed.
+  [Command matrix and limitations](readme-command-validation.md).
 - [x] Response drafts organized by reviewer in
   [joss-review-responses.md](joss-review-responses.md).
 - [ ] Author reviews the code, manuscript, factual statements, and replies.

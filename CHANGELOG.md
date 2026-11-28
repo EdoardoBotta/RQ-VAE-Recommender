@@ -7,6 +7,12 @@ Notable user-visible changes are documented here. This project follows
 
 Development version: 1.0.3.dev0. These review revisions are not yet archived.
 
+- Fix sparse-catalog generation returning invalid IDs or infinite beam scores;
+  sample only valid continuations and handle small catalogs explicitly.
+- Preserve rotation-trick tensor shapes for one-feature embeddings.
+- Verify README command families in the rqvae conda environment on real Beauty,
+  MovieLens 1M and MovieLens 32M data with explicit short-run configurations.
+
 - Limit end-to-end retrieval claims to Amazon Reviews; remove the obsolete
   MovieLens decoder config and add a MovieLens 1M tokenizer config.
 - Make text encoder, revision, encoding batch size, and device configurable.

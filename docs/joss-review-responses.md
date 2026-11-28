@@ -46,6 +46,13 @@ CPU pass also preprocessed all 12,101 Amazon Beauty items with the smaller
 encoder. Commands, versions, timings, and limitations are recorded in
 `docs/review-validation.md`. The automated regression suite passes.
 
+At the author's request, the README command families were also checked in the
+existing rqvae conda environment on MPS with real Beauty, ML1M and ML32M data.
+Short runs verified training, checkpointing and evaluation; exact overrides and
+the unfinished cold-cache XXL check are recorded in
+`docs/readme-command-validation.md`. These checks found and fixed sparse-catalog
+generation returning invalid IDs, with regression coverage added.
+
 The development changes are identified as unreleased 1.0.3.dev0. The currently
 archived 1.0.2 release is now cited correctly. Final release/DOI synchronization
 and the private security-report follow-up remain pending; I will update the
@@ -94,6 +101,10 @@ https://github.com/EdoardoBotta/RQ-VAE-Recommender/pull/77. Point by point:
   peak process RSS. The fixture run used under 0.7 GiB peak subprocess RSS on
   this machine. These are measured verification runs, not minimum requirements
   or benchmark-quality claims.
+  The later rqvae conda/MPS audit also completes the real-data Beauty and
+  MovieLens tokenizer command checks and full Beauty retrieval evaluation with
+  explicit short-run/MiniLM overrides. It does not claim completion of the
+  unchanged XXL cold-cache preprocessing or full research iteration counts.
 - **#73 — obsolete MovieLens config:** removed `decoder_ml32m.gin`, qualified
   the paper's scope, and made the unsupported-dataset error explicit. Both
   MovieLens tokenizer backends have offline preprocessing regression checks.

@@ -104,6 +104,11 @@ Generation rejects partial ID prefixes that do not occur in the precomputed
 corpus codebook. The model optionally inserts a learned separator between item
 IDs and can prepend a hashed user embedding.
 
+Candidate sampling is restricted to valid catalog continuations before beam
+selection. When a prefix has fewer continuations than the requested number of
+beams, outputs may repeat a valid candidate to retain the documented output
+shape; scores remain finite for finite model logits.
+
 ## Data interfaces
 
 - `data.processed.ItemData` returns item-feature batches for RQ-VAE training.
