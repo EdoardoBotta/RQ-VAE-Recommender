@@ -356,24 +356,25 @@ class EncoderDecoderRetrievalModel(nn.Module):
 
             logits = self.decoder_mlp[h](dec_out[:, -1, :])
             prefixes = [()] * B if squeezed is None else squeezed.detach().cpu().tolist()
-            allowed = torch.zeros(logits.shape, dtype=torch.bool, device="cpu")
             groups = {}
             for row, prefix in enumerate(prefixes):
                 tokens = sorted(children.get(tuple(prefix), ()))
                 if not tokens:
                     raise RuntimeError("A generated prefix has no catalog continuation.")
-                allowed[row, tokens] = True
-                groups.setdefault(min(n_cands, len(tokens)), []).append(row)
-            allowed = allowed.to(logits.device)
-            sampling_probas = F.softmax(logits.masked_fill(~allowed, -torch.inf), dim=-1)
+                groups.setdefault(len(tokens), []).append((row, tokens))
             # Keep the original model probabilities for cumulative beam scores;
             # renormalization over valid children is only for candidate sampling.
             model_log_p = F.log_softmax(logits, dim=-1)
             samples = torch.empty((len(prefixes), n_cands), dtype=torch.long, device=logits.device)
             samp_log_p = torch.full_like(samples, -torch.inf, dtype=logits.dtype)
-            for count, rows in groups.items():
-                rows = torch.tensor(rows, device=logits.device)
-                drawn = torch.multinomial(sampling_probas[rows], count)
+            for valid_count, members in groups.items():
+                rows = torch.tensor([row for row, _ in members], device=logits.device)
+                choices = torch.tensor([tokens for _, tokens in members], device=logits.device)
+                count = min(n_cands, valid_count)
+                # Sample indices within the valid-child table, not zero-masked
+                # vocabulary entries: underflow must not admit invalid tokens.
+                sampling_probas = F.softmax(logits[rows].gather(1, choices), dim=-1)
+                drawn = choices.gather(1, torch.multinomial(sampling_probas, count))
                 padded = drawn[:, :1].expand(-1, n_cands).clone()
                 padded[:, :count] = drawn
                 samples[rows] = padded

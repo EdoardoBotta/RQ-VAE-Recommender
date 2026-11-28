@@ -4,7 +4,7 @@ Date: 2026-11-28. Branch: `joss-review-revisions`.
 
 The later [README command audit](readme-command-validation.md) uses the author's
 requested **rqvae conda environment**, real Beauty/ML1M/ML32M data, and MPS
-training. It records 38 passing cases after two additional interface fixes,
+training. It records 39 passing cases after two additional interface fixes,
 exact short-run overrides, and the uncompleted cold-cache XXL check. The CPU
 measurements below describe the earlier verification environment separately.
 

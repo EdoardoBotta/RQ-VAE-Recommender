@@ -118,8 +118,11 @@ def test_retrieval_model_trains_and_generates_catalog_ids():
         assert (corpus_ids == candidate).all(dim=1).any()
 
 
-@pytest.mark.parametrize("vocabulary,beams", [(256, 2), (256, 3), (2, 3)])
-def test_generation_keeps_sparse_catalog_constraints(vocabulary, beams):
+@pytest.mark.parametrize(
+    "vocabulary,beams,extreme_logits",
+    [(256, 2, False), (256, 3, False), (2, 3, False), (256, 2, True)],
+)
+def test_generation_keeps_sparse_catalog_constraints(vocabulary, beams, extreme_logits):
     # The original post-sampling mask could miss all valid tokens when the
     # vocabulary exceeded the 64 sampled candidates and return invalid IDs.
     torch.manual_seed(13)
@@ -130,6 +133,15 @@ def test_generation_keeps_sparse_catalog_constraints(vocabulary, beams):
         t5_d_model=8, t5_num_heads=2, t5_d_ff=16, t5_num_layers=1,
         top_k_for_generation=beams, should_add_sep_token=False,
     ).eval()
+    if extreme_logits:
+        class SkewedHead(torch.nn.Module):
+            def forward(self, hidden):
+                logits = hidden.new_full((*hidden.shape[:-1], vocabulary), -1000)
+                logits[..., 0] = 0
+                logits[..., 1] = -2000
+                return logits
+
+        model.decoder_mlp = torch.nn.ModuleList([SkewedHead(), SkewedHead()])
     batch = TokenizedSeqBatch(
         user_ids=torch.tensor([[0], [1]]),
         sem_ids=torch.tensor([[0, 0, 0], [1, 1, 0]]),

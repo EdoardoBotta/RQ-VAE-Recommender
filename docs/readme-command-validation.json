@@ -115,7 +115,7 @@
     },
     {
       "command": "conda run -n rqvae pytest",
-      "result": "passed: 38 tests"
+      "result": "passed: 39 tests"
     },
     {
       "command": "conda run -n rqvae python out/readme-verification/readme_api.py",
@@ -159,7 +159,7 @@
     "MovieLens retrieval remains unsupported; CUDA, distributed training, online W&B and upload interfaces were not exercised."
   ],
   "regression_suite": {
-    "test_cases": 38,
+    "test_cases": 39,
     "measured_module_coverage_percent": 91
   },
   "code_fixes": [

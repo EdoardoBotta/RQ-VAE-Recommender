@@ -97,7 +97,7 @@ fix. None of the reviewer's boxes has been changed by us.
 
 ## Shared publication and verification steps
 
-- [x] Current local regression suite in the rqvae conda environment: **38 tests
+- [x] Current local regression suite in the rqvae conda environment: **39 tests
   passed**, **91% coverage** over the measured source-module groups. The earlier
   29-case suite and its 92% result remain recorded as historical validation.
 - [x] README command families checked on real Beauty, ML1M and ML32M data with

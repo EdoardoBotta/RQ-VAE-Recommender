@@ -31,7 +31,7 @@ existing conda environment.
 
 | README command family | What ran | Result |
 | --- | --- | --- |
-| `pytest` | Full regression suite in rqvae | **38 passed**, 91% coverage over the measured source-module groups |
+| `pytest` | Full regression suite in rqvae | **39 passed**, 91% coverage over the measured source-module groups |
 | Quick API example | Verbatim README Python block extracted to a file and executed | Passed; semantic-ID shape `(5, 3)` |
 | `python scripts/review_smoke.py` | First run and offline rerun using the actual pinned MiniLM weights | Passed; CPU encoding, both training stages, checkpoint reuse and ranking evaluation |
 | `rqvae-train configs/rqvae_amazon.gin` | Included original config plus `amazon-small-encoder.gin` overrides | Passed; all **12,101 Beauty items** freshly processed, two MPS training steps, evaluation and checkpoint |
@@ -81,7 +81,9 @@ Generation now restricts sampling to catalog-valid children of the current
 prefix. It keeps original model log probabilities for beam ranking, and repeats
 a valid candidate if too few continuations exist for the requested beam count.
 Regression cases cover 256-token sparse catalogs and more beams than available
-catalog continuations. The full real Beauty retrieval command passed on MPS
+catalog continuations, including logits whose probabilities underflow. Sampling
+indices are drawn within the valid-child table so numerical zero probabilities
+cannot admit an invalid vocabulary entry. The full real Beauty retrieval command passed on MPS
 after the fix.
 
 **Rotation-trick shape:** the helper's unrestricted `squeeze()` dropped the
