@@ -43,9 +43,12 @@ checklists.
 - [x] **Community evidence and backlog assessment prepared.** Documented the
   merged external PR and assessed older PRs #26/#45 plus the seven unanswered
   issues. [Triage and draft replies](community-triage.md).
-- [ ] **Community/maintenance answer finalized and communicated.** Author must
-  confirm the factual account and sustainable maintenance approach; proposed
-  tracker replies remain drafts and have not been posted.
+- [x] **Community/maintenance statements incorporated.** The author supplied
+  issue #24 as an example of community influence and confirmed plans to remain
+  the sole maintainer. The reply cites the resulting fix, distinguishes merged
+  PR #27, and states best-effort support without inventing a response cadence.
+- [ ] **Reviewer and backlog responses communicated.** The updated reviewer
+  answer and proposed tracker replies have not been posted.
 - [x] **Minor: W&B behavior.** Shipped configs disable logging; opt-in behavior
   is documented.
 - [x] **Minor: MovieLens 1M tokenizer example.** Added a gin config, verified
@@ -66,8 +69,10 @@ fix. None of the reviewer's boxes has been changed by us.
   removed.
 - [x] **Community influence response drafted.** Public evidence and proposed
   maintenance follow-through are collected in the response and triage documents.
-- [ ] **Community influence response finalized.** Author confirmation of the
-  factual influence/maintenance account and posting are pending.
+- [x] **Community influence facts supplied.** The response now includes the
+  author-confirmed issue #24 example, verified fix/reporter confirmation, and
+  the sole-maintainer plan.
+- [ ] **Community influence response posted.** The response remains a draft.
 
 ## @nehak2018
 
@@ -78,8 +83,8 @@ fix. None of the reviewer's boxes has been changed by us.
 - [x] **Scope/significance clarification drafted.** Response identifies the
   intended research workflow and cites the existing independent reuse evidence.
 - [x] **Insertion-spike evidence checked.** Compiler-dump history verified.
-- [ ] **Development gaps explained.** Author must state whether development
-  paused or continued outside the public repository; the draft has a placeholder.
+- [x] **Development gap explained in the draft.** The author confirmed that no
+  project work, including private work, occurred during the seven-month gap.
 - [x] **Accessible Summary.** Added a plain-language semantic-ID explanation.
 - [x] **Windows setup instructions.** Added PowerShell and Command Prompt
   activation commands. Windows execution has not been retested locally.
@@ -93,6 +98,8 @@ fix. None of the reviewer's boxes has been changed by us.
 - [x] Response drafts organized by reviewer in
   [joss-review-responses.md](joss-review-responses.md).
 - [ ] Author reviews the code, manuscript, factual statements, and replies.
+- [x] Author supplied community-influence, sole-maintainer, and seven-month
+  development-pause facts; incorporated without additional commitments.
 - [x] Published revision PR #77 and inserted its link in response drafts.
 - [ ] Run remote CI and generate/inspect the revised JOSS paper PDF.
 - [ ] Complete the final release/archive process after security follow-up.

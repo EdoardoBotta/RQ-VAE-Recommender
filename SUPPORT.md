@@ -12,6 +12,10 @@ Before opening an issue:
    version or commit, configuration file, command, and complete error message.
 4. Remove credentials, personal data, and proprietary dataset content.
 
+Edoardo Botta is the sole maintainer and plans to continue in that role.
+Community members can report and investigate issues and propose pull requests;
+the maintainer remains responsible for reviewing and merging project changes.
+
 Support is provided on a best-effort basis by the maintainer and community; no
 response-time guarantee is offered. Please use pull requests for proposed code
 or documentation changes.

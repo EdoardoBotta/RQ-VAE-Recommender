@@ -73,6 +73,13 @@ Draft reply:
 
 ## Additional evidence of community engagement
 
+- In [issue #24](https://github.com/EdoardoBotta/RQ-VAE-Recommender/issues/24),
+  community members reported and investigated missing codebook gradients. The
+  author identified this discussion as an example of community influence. The
+  thread records the maintainer's fix in
+  [commit f2b505d](https://github.com/EdoardoBotta/RQ-VAE-Recommender/commit/f2b505db13f2c73a8527403c1880b1bb600765e9)
+  and the reporter's confirmation. The thread also links proposed PR #26, which
+  remains open; it must not be described as merged.
 - PR #27's empty-cluster K-means fix was merged as commit `6fa2b6f`.
 - Issue #35's sequence-storage concern corresponds to the existing regression
   cases for list/tensor histories, padding, and minimum valid history length.
@@ -80,6 +87,7 @@ Draft reply:
   guide's evaluation-mode, precision, hardware, and archived-ID-table guidance.
 - Issue #46's ID collisions are documented in the tokenizer/API description.
 
-These are observable correspondences and contributions. The author still needs
-to confirm any stronger causal account of how particular reports influenced
-their decisions, and the maintenance cadence they can sustain.
+The author has confirmed community influence through issue reporting and
+investigation and plans to continue as the sole maintainer. Support remains
+best-effort; no numerical response cadence has been promised. Drafting this
+triage does not constitute posting responses or resolving the backlog.
