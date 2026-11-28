@@ -7,6 +7,9 @@ Notable user-visible changes are documented here. This project follows
 
 Development version: 1.0.3.dev0. These review revisions are not yet archived.
 
+- Document measured CPU/MPS memory by stage and batch size, distinguish runtime
+  memory from model downloads, and provide a profiler and real-data CPU checks.
+
 - Fix sparse-catalog generation returning invalid IDs or infinite beam scores;
   sample only valid continuations and handle small catalogs explicitly.
 - Preserve rotation-trick tensor shapes for one-feature embeddings.

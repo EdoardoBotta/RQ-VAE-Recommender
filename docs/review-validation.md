@@ -8,6 +8,11 @@ training. It records 39 passing cases after two additional interface fixes,
 exact short-run overrides, and the uncompleted cold-cache XXL check. The CPU
 measurements below describe the earlier verification environment separately.
 
+The [memory guide](hardware-requirements.md) adds nine measured CPU/MPS
+profiles, two real-data CPU-check configs and a profiler. The current suite has
+42 passing cases, including the additional configs and profiler failure-reporting
+check; the earlier 39-case command audit remains recorded separately.
+
 ## Environment
 
 - macOS 26.5.1, arm64, CPU execution.

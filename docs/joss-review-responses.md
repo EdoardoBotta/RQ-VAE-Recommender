@@ -105,6 +105,12 @@ https://github.com/EdoardoBotta/RQ-VAE-Recommender/pull/77. Point by point:
   MovieLens tokenizer command checks and full Beauty retrieval evaluation with
   explicit short-run/MiniLM overrides. It does not claim completion of the
   unchanged XXL cold-cache preprocessing or full research iteration counts.
+  The README also provides ready-to-run real-data CPU-check configurations.
+  `docs/hardware-requirements.md` reports nine CPU/MPS profiles and distinguishes
+  model-file sizes, weight-only estimates, process RAM and MPS allocator counters.
+  The Beauty CPU tokenizer and small retriever measured about 3.0 and 1.2 GiB
+  process RSS respectively on the 48 GiB test machine; these are observations,
+  not a guarantee of a minimum machine capacity.
 - **#73 — obsolete MovieLens config:** removed `decoder_ml32m.gin`, qualified
   the paper's scope, and made the unsupported-dataset error explicit. Both
   MovieLens tokenizer backends have offline preprocessing regression checks.

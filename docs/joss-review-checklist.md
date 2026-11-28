@@ -21,6 +21,9 @@ checklists.
   The later [README command audit](readme-command-validation.md) also verifies
   the real-data training entry points in the rqvae conda environment on MPS,
   with the documented short-run/encoder overrides and cold-cache limitations.
+  The [memory guide](hardware-requirements.md) now adds nine measured profiles,
+  clearly labelled XXL estimates and unmeasured setups, plus ready-to-run
+  real-data CPU-check configurations.
 - [x] **#73: stale MovieLens decoder config and workflow claims.** Removed the
   invalid config, qualified the paper, and clarified the unsupported-dataset
   error. MovieLens tokenizer backends have fixture regression checks.
@@ -97,7 +100,7 @@ fix. None of the reviewer's boxes has been changed by us.
 
 ## Shared publication and verification steps
 
-- [x] Current local regression suite in the rqvae conda environment: **39 tests
+- [x] Current local regression suite in the rqvae conda environment: **42 tests
   passed**, **91% coverage** over the measured source-module groups. The earlier
   29-case suite and its 92% result remain recorded as historical validation.
 - [x] README command families checked on real Beauty, ML1M and ML32M data with

@@ -100,6 +100,27 @@ P5 source ZIP is another **1.26 GB** download. For a smaller CPU workflow use th
 verification command below, which selects a pinned MiniLM encoder (384 features,
 roughly 91 MB of model weights).
 
+### Memory planning
+
+Measured short runs in the `rqvae` environment on an Apple M4 Pro with 48 GiB
+unified memory gave the following figures. These are observations, not verified
+minimum machine capacities.
+
+| Setup | Peak process RAM (RSS) | Sampled MPS driver allocations |
+| --- | ---: | ---: |
+| Tiny CPU verification | 0.59 GiB | N/A |
+| Real Beauty preprocessing and CPU tokenizer | 2.98 GiB | N/A |
+| Real Beauty small CPU retriever | 1.20 GiB | N/A |
+| Real Beauty original-size MPS retriever, batch 640 | 1.43 GiB | 15.54 GiB |
+| Same MPS retriever, batch 64 | 1.50 GiB | 2.35 GiB |
+
+RAM and MPS allocator counters can overlap; do not add these columns into an
+exact unified-memory requirement. Preprocessing, cache state, model dimensions,
+and beam count matter. ML32M preprocessing used substantially more host RAM.
+See [memory planning and measured setups](docs/hardware-requirements.md) for the
+full table, XXL weight-only estimates, unmeasured CUDA/precision cases, and how
+to profile your own setup.
+
 ### Complete CPU verification
 
 From the repository root after installation:
@@ -116,6 +137,20 @@ checkpoints, and a report of versions, elapsed time, and peak subprocess memory
 are written to `out/review-smoke/`. This is a functionality check; its synthetic
 ranking scores are not benchmark results. See the
 [recorded validation](docs/review-validation.md).
+
+For a small-model CPU check on the actual Beauty dataset, run these commands
+from your activated environment in a macOS/Linux shell:
+
+```bash
+ACCELERATE_USE_CPU=true TORCHDYNAMO_DISABLE=1 rqvae-train configs/rqvae_amazon_cpu_check.gin
+ACCELERATE_USE_CPU=true TORCHDYNAMO_DISABLE=1 rqvae-train-decoder configs/decoder_amazon_cpu_check.gin
+```
+
+These two-step configurations train a new tokenizer and a small retriever, save
+checkpoints, and evaluate rankings. They download the actual dataset on first
+use and need no W&B account. They are functionality checks, not reproduction
+of the research configuration's benchmark scores. Platform details and measured
+memory are in the [resource guide](docs/hardware-requirements.md).
 
 ## Quick API example
 
