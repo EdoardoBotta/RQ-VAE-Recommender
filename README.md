@@ -92,37 +92,29 @@ The unit tests run on CPU without downloading datasets or model weights. The
 training data are downloaded automatically on first use and cached under the
 configured dataset directory.
 
-Full configurations use `sentence-transformers/sentence-t5-xxl` for item text.
-Its weights alone require about **9.7 GB** of download/storage; an 8 GB RAM
-machine cannot load it in the reviewer-tested setup. Preprocessing needs memory
-for the encoder, data, and embeddings in addition to training memory. The Amazon
-P5 source ZIP is another **1.26 GB** download. For a smaller CPU workflow use the
-verification command below, which selects a pinned MiniLM encoder (384 features,
-roughly 91 MB of model weights).
+### Hardware requirements
 
-### Memory planning
+Recommended system-RAM budgets for one process (estimates, not tested minima):
 
-Use these round **RAM planning budgets** for a single process. They are
-estimates with headroom, not tested minimums, and are organized by workload
-rather than processor or machine model.
-
-| Setup | Recommended RAM budget |
+| Setup | RAM |
 | --- | ---: |
-| Tiny complete verification | **4 GB** |
-| MiniLM + RQ-VAE tokenizer, Beauty or ML1M, including preprocessing | **8 GB** |
-| MiniLM + RQ-VAE tokenizer, full ML32M, including preprocessing | **32 GB** |
-| Default sentence-T5-XXL + tokenizer, Beauty or ML1M, including preprocessing | **32 GB** |
-| Default sentence-T5-XXL + tokenizer, full ML32M, including preprocessing | **64 GB** |
-| Small Beauty retriever, batch 32, 2 beams | **8 GB** |
-| Standard Beauty retriever, batch 64, 10 beams | **8 GB** |
-| Standard Beauty retriever, batch 640, 10 beams | **32 GB** |
+| Tiny CPU verification | **4 GB** |
+| MiniLM + RQ-VAE tokenizer, Beauty or ML1M | **8 GB** |
+| MiniLM + RQ-VAE tokenizer, full ML32M | **32 GB** |
+| Default sentence-T5-XXL + tokenizer, Beauty or ML1M | **32 GB** |
+| Default sentence-T5-XXL + tokenizer, full ML32M | **64 GB** |
+| Small Beauty retriever: 1 layer, width 64, batch 32, 2 beams | **8 GB** |
+| Standard Beauty retriever: 4 layers, width 384, batch 64, 10 beams | **8 GB** |
+| Standard Beauty retriever: batch 640, otherwise as above | **32 GB** |
 
-Retriever budgets assume cached features and a compatible tokenizer checkpoint.
-The stages run separately: use the largest budget for your selected workflow.
-These are system-RAM estimates assuming FP32 model storage without offloading;
-GPU VRAM must be assessed separately. GB means `10**9` bytes. See the
-[RAM planning guide](docs/hardware-requirements.md) for exact model dimensions,
-assumptions, measured profiles, and limitations of the XXL estimates.
+Tokenizer budgets include preprocessing; retrievers assume cached features.
+Stages run separately, so budget for the largest stage. These estimates assume
+FP32 model storage; GPU VRAM needs separate assessment. The XXL budgets have
+not been validated by a complete fresh-preprocessing run, and the default XXL
+setup failed on the reviewer's 8 GB machine. Its model download alone is 9.7 GB.
+MiniLM is a newly added optional encoder for smaller verification runs; it
+requires retraining the tokenizer and has not been shown to preserve XXL's
+recommendation quality.
 
 ### Complete CPU verification
 
@@ -138,8 +130,7 @@ ranking metrics. It downloads the small encoder on first use. Use
 `python scripts/review_smoke.py --offline` once its weights are cached. Logs,
 checkpoints, and a report of versions, elapsed time, and peak subprocess memory
 are written to `out/review-smoke/`. This is a functionality check; its synthetic
-ranking scores are not benchmark results. See the
-[recorded validation](docs/review-validation.md).
+ranking scores are not benchmark results.
 
 For a small-model CPU check on the actual Beauty dataset, run these commands
 from your activated environment in a macOS/Linux shell:
@@ -152,8 +143,9 @@ ACCELERATE_USE_CPU=true TORCHDYNAMO_DISABLE=1 rqvae-train-decoder configs/decode
 These two-step configurations train a new tokenizer and a small retriever, save
 checkpoints, and evaluate rankings. They download the actual dataset on first
 use and need no W&B account. They are functionality checks, not reproduction
-of the research configuration's benchmark scores. Platform details and measured
-memory are in the [resource guide](docs/hardware-requirements.md).
+of the research configuration's benchmark scores. For PowerShell, set
+`$env:ACCELERATE_USE_CPU="true"` and `$env:TORCHDYNAMO_DISABLE="1"`, then run the
+commands without the variable prefixes.
 
 ## Quick API example
 
@@ -242,8 +234,15 @@ Both training functions accept `train.item_text_encoder`,
 output width. Use the same encoder/revision and tokenizer checkpoint in both
 stages; equal dimensions alone do not make different encoders compatible.
 Processed caches are separated by encoder/revision. Existing unlabelled
-`data_*.pt` caches are regenerated on first use of this revision. See
-[preprocessing and provenance](docs/reproducibility.md) for details.
+`data_*.pt` caches are regenerated on first use of this revision. New checkpoints
+record the encoder/revision/feature width and reject incompatible reuse; changing
+the encoder requires a newly trained tokenizer.
+
+The Amazon backend downloads the third-party P5 archive (1.26 GB) and verifies
+its SHA-256 before extraction:
+`511eba3f76facff1829339c0ef10a273207a25fd8bb97181331505d3cbea7238`.
+The [source download](https://drive.usercontent.google.com/download?id=1qGxgmx7G_WB7JE4Cn_bEcZ_o_NAJLE3G&confirm=t)
+is hosted by a third party; no project-controlled mirror is provided.
 
 Full configurations are research-scale workloads. Runtime and memory needs vary
 with the dataset, batch size, text-embedding model, and accelerator. See

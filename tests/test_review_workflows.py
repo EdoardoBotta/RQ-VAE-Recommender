@@ -1,10 +1,7 @@
 import gzip
 import hashlib
-import json
 from pathlib import Path
 import runpy
-import subprocess
-import sys
 from types import SimpleNamespace
 import zipfile
 
@@ -172,20 +169,3 @@ def test_shipped_configs_parse(config):
             gin.parse_config(text)
     finally:
         gin.clear_config()
-
-
-def test_memory_profiler_records_training_failure(tmp_path):
-    config = tmp_path / "unsupported.gin"
-    config.write_text("import data.processed\ntrain.dataset=%data.processed.RecDataset.ML_1M\n")
-    output = tmp_path / "memory.json"
-    root = Path(__file__).resolve().parents[1]
-    result = subprocess.run(
-        [sys.executable, str(root / "scripts/profile_memory.py"),
-         "--output", str(output), "train_decoder", str(config)],
-        cwd=root, capture_output=True, text=True,
-    )
-    assert result.returncode != 0
-    assert "supports Amazon Reviews only" in result.stderr
-    report = json.loads(output.read_text())
-    assert report["result"] == "failed"
-    assert report["peaks"]["rss_bytes"] > 0

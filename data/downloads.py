@@ -15,7 +15,7 @@ def verify_p5_archive(path):
         raise RuntimeError(
             "Amazon data download is not a ZIP archive. Google Drive may have "
             "returned a quota or sign-in page. Remove the downloaded P5_data.zip "
-            "and retry later; see docs/reproducibility.md for the pinned checksum."
+            "and retry later; see README.md for the pinned checksum."
         )
     digest = hashlib.sha256()
     with open(path, "rb") as stream:
@@ -25,7 +25,7 @@ def verify_p5_archive(path):
         raise RuntimeError(
             f"Amazon archive SHA-256 mismatch: expected {P5_SHA256}, got "
             f"{digest.hexdigest()}. The source may have changed or the download "
-            "may be incomplete. Do not extract it; see docs/reproducibility.md."
+            "may be incomplete. Do not extract it; see README.md."
         )
     with zipfile.ZipFile(path) as archive:
         for member in archive.infolist():

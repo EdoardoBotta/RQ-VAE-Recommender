@@ -29,9 +29,6 @@ python -m pip install -e ".[test]"
 pytest
 ```
 
-On Windows, use `.venv\Scripts\Activate.ps1` in PowerShell or
-`.venv\Scripts\activate.bat` in Command Prompt to activate the environment.
-
 The unit tests do not download datasets or pretrained weights. Full training
 runs require substantially more compute and download the selected public
 dataset on first use.
