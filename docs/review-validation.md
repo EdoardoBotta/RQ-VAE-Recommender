@@ -105,10 +105,19 @@ training convergence or reproduce the original TIGER benchmark results.
 - The March 2025 compiler-dump insertion/removal was verified in local history:
   `59e384ce` added `tl_out/` artifacts and `111065b7` removed them. External PR
   #27 is present as merge commit `6fa2b6f`.
-- The JOSS PDF workflow is present, but no revised paper PDF has been generated
-  locally because this environment has neither Docker nor a Pandoc/TeX stack.
-  The PR workflow must generate the proof, which still needs inspection.
-- Automated Ubuntu CI and the paper-PDF workflow are tracked on
-  [PR #77](https://github.com/EdoardoBotta/RQ-VAE-Recommender/pull/77). Their
-  current status is recorded by GitHub. Windows execution and the manually
-  triggered actual-encoder workflow have not been retested remotely.
+- The JOSS PDF workflow built the revised four-page draft successfully. The
+  artifact from [run 46182286658](https://github.com/EdoardoBotta/RQ-VAE-Recommender/actions/runs/46182286658)
+  was downloaded, rendered with Poppler, and visually inspected on all four
+  pages. The manuscript/bibliography did not change between that artifact and
+  commit `6d9bc64`; the newer PDF build also passed. Text, citations, and page
+  boundaries are legible; the JOSS draft watermark and placeholder publication
+  metadata remain expected until final journal production.
+- Ubuntu regression jobs passed on Python 3.10 and 3.12 for commit `6d9bc64`,
+  with 29 test cases per job in
+  [run 46182933018](https://github.com/EdoardoBotta/RQ-VAE-Recommender/actions/runs/46182933018).
+  An earlier test-collection failure was caused by importing the source-tree
+  verification script as an installed package; loading it explicitly fixed
+  both the pytest console entry point and remote CI. See
+  [PR #77](https://github.com/EdoardoBotta/RQ-VAE-Recommender/pull/77) for current
+  head checks. Windows execution and the manually triggered actual-encoder
+  workflow have not been retested remotely.

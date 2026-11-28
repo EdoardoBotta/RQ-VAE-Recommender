@@ -101,7 +101,12 @@ fix. None of the reviewer's boxes has been changed by us.
 - [x] Author supplied community-influence, sole-maintainer, and seven-month
   development-pause facts; incorporated without additional commitments.
 - [x] Published revision PR #77 and inserted its link in response drafts.
-- [ ] Run remote CI and generate/inspect the revised JOSS paper PDF.
+- [x] Remote regression tests passed on Ubuntu/Python 3.10 and 3.12 for commit
+  `6d9bc64` (29 cases per job; run `46182933018`). Check the PR for the latest
+  head's check status.
+- [x] Generated paper proof passed the JOSS PDF workflow. All four pages were
+  rendered with Poppler and visually inspected; the reviewed manuscript and
+  bibliography match the current source. Final publication metadata is pending.
 - [ ] Complete the final release/archive process after security follow-up.
 - [ ] Post approved responses and fix/evidence links, then ask reviewers to
   revisit their own outstanding checklist items.
