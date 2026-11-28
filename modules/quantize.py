@@ -47,7 +47,7 @@ def efficient_rotation_trick_transform(u, q, e):
             @ rearrange(u, "b d -> b d 1").detach()
             @ rearrange(q, "b d -> b 1 d").detach()
         )
-    ).squeeze()
+    ).squeeze(1)
 
 
 class Quantize(nn.Module):

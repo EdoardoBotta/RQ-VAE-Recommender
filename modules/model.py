@@ -69,6 +69,9 @@ class EncoderDecoderRetrievalModel(nn.Module):
     ):
         super().__init__()
 
+        if top_k_for_generation < 1:
+            raise ValueError("top_k_for_generation must be positive.")
+
         self.num_hierarchies = num_hierarchies
         self.num_embeddings_per_hierarchy = num_embeddings_per_hierarchy
         self.top_k_for_generation = top_k_for_generation
@@ -311,7 +314,17 @@ class EncoderDecoderRetrievalModel(nn.Module):
         """
         B = input_ids.size(0)
         k = self.top_k_for_generation
-        n_cands = min(64, self.num_embeddings_per_hierarchy)
+        n_cands = max(k, min(64, self.num_embeddings_per_hierarchy))
+
+        # Build from the current buffer so checkpoint loads cannot leave a stale
+        # catalog index. Looking up allowed children avoids the corpus-by-query
+        # boolean tensor previously used to filter already sampled candidates.
+        children = {}
+        for code in self.codebooks[:, : self.num_hierarchies].detach().cpu().tolist():
+            for h, token in enumerate(code):
+                children.setdefault(tuple(code[:h]), set()).add(token)
+        if not children:
+            raise ValueError("Generation requires a non-empty catalog.")
 
         enc_out, enc_mask = self.encoder_forward_pass(
             attention_mask=attention_mask,
@@ -341,37 +354,55 @@ class EncoderDecoderRetrievalModel(nn.Module):
                 past_key_values=past_kv,
             )
 
-            probas = F.softmax(self.decoder_mlp[h](dec_out[:, -1, :]), dim=-1)
-            samples = torch.multinomial(probas, num_samples=n_cands)
-            samp_log_p = torch.log(torch.gather(probas, 1, samples))
+            logits = self.decoder_mlp[h](dec_out[:, -1, :])
+            prefixes = [()] * B if squeezed is None else squeezed.detach().cpu().tolist()
+            allowed = torch.zeros(logits.shape, dtype=torch.bool, device="cpu")
+            groups = {}
+            for row, prefix in enumerate(prefixes):
+                tokens = sorted(children.get(tuple(prefix), ()))
+                if not tokens:
+                    raise RuntimeError("A generated prefix has no catalog continuation.")
+                allowed[row, tokens] = True
+                groups.setdefault(min(n_cands, len(tokens)), []).append(row)
+            allowed = allowed.to(logits.device)
+            sampling_probas = F.softmax(logits.masked_fill(~allowed, -torch.inf), dim=-1)
+            # Keep the original model probabilities for cumulative beam scores;
+            # renormalization over valid children is only for candidate sampling.
+            model_log_p = F.log_softmax(logits, dim=-1)
+            samples = torch.empty((len(prefixes), n_cands), dtype=torch.long, device=logits.device)
+            samp_log_p = torch.full_like(samples, -torch.inf, dtype=logits.dtype)
+            for count, rows in groups.items():
+                rows = torch.tensor(rows, device=logits.device)
+                drawn = torch.multinomial(sampling_probas[rows], count)
+                padded = drawn[:, :1].expand(-1, n_cands).clone()
+                padded[:, :count] = drawn
+                samples[rows] = padded
+                samp_log_p[rows, :count] = model_log_p[rows].gather(1, drawn)
 
             if generated is None:
-                is_valid = self._check_valid_prefix(samples.reshape(-1, 1)).reshape(
-                    B, n_cands
-                )
-                scores, idx = samp_log_p.masked_fill(~is_valid, float("-inf")).sort(
-                    -1, descending=True
-                )
+                scores, idx = samp_log_p.sort(-1, descending=True)
                 top_k_idx = idx[:, :k]
+                # If fewer distinct valid candidates exist than requested beams,
+                # repeat a valid beam rather than returning invalid/padded IDs.
+                missing = torch.isneginf(scores[:, :k])
+                top_k_idx = torch.where(missing, top_k_idx[:, :1], top_k_idx)
                 generated = torch.gather(samples, 1, top_k_idx).unsqueeze(
                     -1
                 )  # [B, k, 1]
-                log_probas = scores[:, :k]
+                log_probas = torch.where(missing, scores[:, :1], scores[:, :k])
                 past_kv = EncoderDecoderCache(DynamicCache(), DynamicCache())
             else:
-                prev = generated.reshape(-1, h).repeat_interleave(n_cands, dim=0)
-                prefix = torch.cat([prev, samples.reshape(-1, 1)], dim=1)
-                is_valid = self._check_valid_prefix(prefix).reshape(B, k * n_cands)
                 scores, idx = (
                     (
                         samp_log_p.reshape(B, k * n_cands)
                         + log_probas.repeat_interleave(n_cands, dim=1)
                     )
-                    .masked_fill(~is_valid, float("-inf"))
                     .sort(-1, descending=True)
                 )
 
                 top_k_idx = idx[:, :k]
+                missing = torch.isneginf(scores[:, :k])
+                top_k_idx = torch.where(missing, top_k_idx[:, :1], top_k_idx)
                 parent_beam_idx = top_k_idx // n_cands
                 parent_global = (
                     parent_beam_idx
@@ -386,7 +417,7 @@ class EncoderDecoderRetrievalModel(nn.Module):
                     samples.reshape(B, k * n_cands), 1, top_k_idx
                 ).unsqueeze(-1)
                 generated = torch.cat([parent_ids, new_ids], dim=-1)  # [B, k, h+1]
-                log_probas = scores[:, :k]
+                log_probas = torch.where(missing, scores[:, :1], scores[:, :k])
 
         return generated, log_probas
 

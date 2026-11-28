@@ -116,3 +116,30 @@ def test_retrieval_model_trains_and_generates_catalog_ids():
     assert torch.isfinite(generated.log_probas).all()
     for candidate in generated.sem_ids.reshape(-1, 2):
         assert (corpus_ids == candidate).all(dim=1).any()
+
+
+@pytest.mark.parametrize("vocabulary,beams", [(256, 2), (256, 3), (2, 3)])
+def test_generation_keeps_sparse_catalog_constraints(vocabulary, beams):
+    # The original post-sampling mask could miss all valid tokens when the
+    # vocabulary exceeded the 64 sampled candidates and return invalid IDs.
+    torch.manual_seed(13)
+    corpus = torch.tensor([[0, 0], [1, 1]])
+    model = EncoderDecoderRetrievalModel(
+        codebooks=corpus, num_hierarchies=2,
+        num_embeddings_per_hierarchy=vocabulary,
+        t5_d_model=8, t5_num_heads=2, t5_d_ff=16, t5_num_layers=1,
+        top_k_for_generation=beams, should_add_sep_token=False,
+    ).eval()
+    batch = TokenizedSeqBatch(
+        user_ids=torch.tensor([[0], [1]]),
+        sem_ids=torch.tensor([[0, 0, 0], [1, 1, 0]]),
+        sem_ids_fut=torch.tensor([[1, 1, 0], [0, 0, 0]]),
+        seq_mask=torch.ones(2, 3, dtype=torch.bool),
+        token_type_ids=torch.tensor([[0, 1, 2], [0, 1, 2]]),
+        token_type_ids_fut=torch.tensor([[0, 1, 2], [0, 1, 2]]),
+    )
+    generated = model.generate_next_sem_id(batch)
+    assert generated.sem_ids.shape == (2, beams, 2)
+    assert torch.isfinite(generated.log_probas).all()
+    candidates = generated.sem_ids.reshape(-1, 2)
+    assert (candidates[:, None, :] == corpus[None, :, :]).all(-1).any(-1).all()

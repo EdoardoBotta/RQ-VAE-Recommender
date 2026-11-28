@@ -16,21 +16,22 @@ from modules.rqvae import RqVae
         QuantizeForwardMode.ROTATION_TRICK,
     ],
 )
-def test_quantize_modes_produce_valid_outputs_and_gradients(mode):
+@pytest.mark.parametrize("batch_size,embed_dim", [(1, 4), (6, 4), (6, 1)])
+def test_quantize_modes_produce_valid_outputs_and_gradients(mode, batch_size, embed_dim):
     torch.manual_seed(7)
     layer = Quantize(
-        embed_dim=4,
+        embed_dim=embed_dim,
         n_embed=8,
         do_kmeans_init=False,
         forward_mode=mode,
     )
-    x = torch.randn(6, 4, requires_grad=True)
+    x = torch.randn(batch_size, embed_dim, requires_grad=True)
 
     output = layer(x, temperature=0.5)
 
     assert output.embeddings.shape == x.shape
-    assert output.ids.shape == (6,)
-    assert output.loss.shape == (6,)
+    assert output.ids.shape == (batch_size,)
+    assert output.loss.shape == (batch_size,)
     assert torch.all((0 <= output.ids) & (output.ids < 8))
     assert torch.isfinite(output.embeddings).all()
     assert torch.isfinite(output.loss).all()
@@ -38,8 +39,10 @@ def test_quantize_modes_produce_valid_outputs_and_gradients(mode):
     (output.embeddings.square().mean() + output.loss.mean()).backward()
     assert x.grad is not None
     assert torch.isfinite(x.grad).all()
+    assert x.grad.abs().sum() > 0
     assert layer.embedding.weight.grad is not None
     assert torch.isfinite(layer.embedding.weight.grad).all()
+    assert layer.embedding.weight.grad.abs().sum() > 0
 
 
 def test_kmeans_separates_two_compact_clusters():
