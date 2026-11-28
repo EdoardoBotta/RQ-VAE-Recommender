@@ -7,12 +7,12 @@ authors:
     affiliation: "Independent Researcher"
     email: "botta.edoardo@gmail.com"
     orcid: "https://orcid.org/0009-0003-6246-8477"
-version: "1.0.1"
-date-released: 2026-08-24
-doi: "10.5281/zenodo.22076162"
+version: "1.0.2"
+date-released: 2026-08-31
+doi: "10.5281/zenodo.22200053"
 identifiers:
   - type: doi
-    value: "10.5281/zenodo.22076163"
-    description: "DOI for the archived v1.0.1 release."
+    value: "10.5281/zenodo.22076162"
+    description: "Concept DOI for all versions; resolves to the latest archive."
 repository-code: "https://github.com/EdoardoBotta/RQ-VAE-Recommender"
 license: MIT

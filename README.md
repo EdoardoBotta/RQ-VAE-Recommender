@@ -6,6 +6,11 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22076162.svg)](https://doi.org/10.5281/zenodo.22076162)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+The DOI badge identifies all versions and resolves to the latest archived release.
+The latest archived release is **v1.0.2**
+([version DOI](https://doi.org/10.5281/zenodo.22200053)); this branch contains
+the **1.0.3.dev0** review revisions, which have not yet been released or archived.
+
 RQ-VAE Recommender is a PyTorch implementation of semantic-ID tokenization and
 generative retrieval for recommender-system research. It implements the
 two-stage workflow introduced by *Recommender Systems with Generative
@@ -71,6 +76,10 @@ python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
+On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1`
+instead of `source .venv/bin/activate`; in Command Prompt use
+`.venv\Scripts\activate.bat`.
+
 The `requirements.txt` file remains available for environments that use a
 requirements-based workflow. To install development and test tools, use:
 
@@ -82,6 +91,31 @@ pytest
 The unit tests run on CPU without downloading datasets or model weights. The
 training data are downloaded automatically on first use and cached under the
 configured dataset directory.
+
+Full configurations use `sentence-transformers/sentence-t5-xxl` for item text.
+Its weights alone require about **9.7 GB** of download/storage; an 8 GB RAM
+machine cannot load it in the reviewer-tested setup. Preprocessing needs memory
+for the encoder, data, and embeddings in addition to training memory. The Amazon
+P5 source ZIP is another **1.26 GB** download. For a smaller CPU workflow use the
+verification command below, which selects a pinned MiniLM encoder (384 features,
+roughly 91 MB of model weights).
+
+### Complete CPU verification
+
+From the repository root after installation:
+
+```bash
+python scripts/review_smoke.py
+```
+
+This creates a tiny synthetic P5-format catalog, encodes its actual text, runs
+both training entry points, saves/reloads the tokenizer checkpoint, and computes
+ranking metrics. It downloads the small encoder on first use. Use
+`python scripts/review_smoke.py --offline` once its weights are cached. Logs,
+checkpoints, and a report of versions, elapsed time, and peak subprocess memory
+are written to `out/review-smoke/`. This is a functionality check; its synthetic
+ranking scores are not benchmark results. See the
+[recorded validation](docs/review-validation.md).
 
 ## Quick API example
 
@@ -151,6 +185,28 @@ The checked-in MovieLens configuration trains the semantic-ID tokenizer only:
 rqvae-train configs/rqvae_ml32m.gin
 ```
 
+MovieLens 1M also has a tokenizer configuration:
+
+```bash
+rqvae-train configs/rqvae_ml1m.gin
+```
+
+MovieLens retrieval training is not supported. The obsolete
+`configs/decoder_ml32m.gin` has been removed.
+
+All shipped configurations disable Weights & Biases logging. To enable this
+optional service, set `train.wandb_logging=True` in your gin file and authenticate
+with W&B when prompted. The verification workflow needs no W&B account.
+
+Both training functions accept `train.item_text_encoder`,
+`train.item_text_encoder_revision`, `train.item_text_batch_size`, and
+`train.item_text_device`. Set `train.vae_input_dim` to the selected encoder's
+output width. Use the same encoder/revision and tokenizer checkpoint in both
+stages; equal dimensions alone do not make different encoders compatible.
+Processed caches are separated by encoder/revision. Existing unlabelled
+`data_*.pt` caches are regenerated on first use of this revision. See
+[preprocessing and provenance](docs/reproducibility.md) for details.
+
 Full configurations are research-scale workloads. Runtime and memory needs vary
 with the dataset, batch size, text-embedding model, and accelerator. See
 [Reproducibility and verification](docs/reproducibility.md) for what to record
@@ -174,7 +230,7 @@ The repository has been used as the open-source RQ-VAE recommender framework for
 the public-dataset experiments in *Stop Treating Collisions Equally:
 Qualification-Aware Semantic ID Learning for Recommendation at Industrial
 Scale*. The source release is preserved on
-[Zenodo](https://doi.org/10.5281/zenodo.22076163).
+[Zenodo](https://doi.org/10.5281/zenodo.22200053) for v1.0.2.
 
 ## Citation
 
@@ -184,10 +240,10 @@ If this software supports your research, cite the archived release:
 @software{botta2026rqvae,
   author  = {Edoardo Botta},
   title   = {RQ-VAE Recommender},
-  version = {1.0.1},
+  version = {1.0.2},
   year    = {2026},
-  doi     = {10.5281/zenodo.22076163},
-  url     = {https://doi.org/10.5281/zenodo.22076163}
+  doi     = {10.5281/zenodo.22200053},
+  url     = {https://doi.org/10.5281/zenodo.22200053}
 }
 ```
 

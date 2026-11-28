@@ -1,14 +1,50 @@
+import hashlib
+import json
 import numpy as np
 import pandas as pd
 import polars as pl
 import torch
 from data.schemas import FUT_SUFFIX
-from einops import rearrange
 from sentence_transformers import SentenceTransformer
 from typing import List
 
 
 class PreprocessingMixin:
+    def _configure_text_encoder(
+        self,
+        item_text_encoder="sentence-transformers/sentence-t5-xxl",
+        item_text_encoder_revision=None,
+        item_text_batch_size=2,
+        item_text_device=None,
+    ):
+        if item_text_batch_size < 1:
+            raise ValueError("item_text_batch_size must be positive.")
+        self.item_text_encoder = item_text_encoder
+        self.item_text_encoder_revision = item_text_encoder_revision
+        self.item_text_batch_size = item_text_batch_size
+        self.item_text_device = item_text_device
+
+    @property
+    def text_cache_suffix(self):
+        # Changing encoder or revision must never silently reuse other features.
+        identity = json.dumps(
+            [self.item_text_encoder, self.item_text_encoder_revision, 2]
+        ).encode()
+        return hashlib.sha256(identity).hexdigest()[:16]
+
+    def _set_item_features(self, data, embeddings, texts, categorical=None):
+        data["item"].x = (
+            embeddings
+            if categorical is None
+            else torch.cat([embeddings, categorical], dim=1)
+        )
+        data["item"].text = list(texts)
+        data["item"].text_embedding_dim = embeddings.shape[1]
+        data["item"].text_encoder = self.item_text_encoder
+        data["item"].text_encoder_revision = self.item_text_encoder_revision or "main"
+        gen = torch.Generator().manual_seed(42)
+        data["item"].is_train = torch.rand(len(embeddings), generator=gen) > 0.05
+
     @staticmethod
     def _process_genres(genres, one_hot=True):
         if one_hot:
@@ -36,13 +72,16 @@ class PreprocessingMixin:
             out = out.merge(high_occ, on=col).drop(columns=["ratingCnt"])
         return out
 
-    @staticmethod
-    def _encode_text_feature(text_feat, model=None):
+    def _encode_text_feature(self, text_feat, model=None):
         if model is None:
-            model = SentenceTransformer("sentence-transformers/sentence-t5-xxl")
+            model = SentenceTransformer(
+                self.item_text_encoder,
+                revision=self.item_text_encoder_revision,
+                device=self.item_text_device,
+            )
         embeddings = model.encode(
-            batch_size=2,
-            sentences=text_feat,
+            batch_size=self.item_text_batch_size,
+            sentences=list(text_feat),
             show_progress_bar=True,
             convert_to_tensor=True,
         ).cpu()
@@ -55,22 +94,21 @@ class PreprocessingMixin:
 
     @staticmethod
     def _df_to_tensor_dict(df, features):
-        out = {
-            feat: torch.from_numpy(
-                rearrange(df.select(feat).to_numpy().squeeze().tolist(), "b d -> b d")
-            )
-            if df.select(
-                pl.col(feat).list.len().max() == pl.col(feat).list.len().min()
-            ).item()
-            else df.get_column("itemId").to_list()
-            for feat in features
-        }
+        out = {}
+        for feat in features:
+            # Polars may store padded histories as Array and ragged histories
+            # as List. Preserve the feature and the batch axis in both cases.
+            values = df.get_column(feat).to_list()
+            lengths = {len(row) for row in values}
+            out[feat] = torch.tensor(values) if len(lengths) <= 1 else values
         fut_out = {
-            feat + FUT_SUFFIX: torch.from_numpy(df.select(feat + FUT_SUFFIX).to_numpy())
+            feat + FUT_SUFFIX: torch.from_numpy(
+                df.select(feat + FUT_SUFFIX).to_numpy().copy()
+            )
             for feat in features
         }
         out.update(fut_out)
-        out["userId"] = torch.from_numpy(df.select("userId").to_numpy())
+        out["userId"] = torch.from_numpy(df.select("userId").to_numpy().copy())
         return out
 
     @staticmethod
@@ -91,7 +129,7 @@ class PreprocessingMixin:
                 index_column=pl.int_range(pl.len()),
                 every=f"{stride}i",
                 period=f"{window_size}i",
-                by="userId",
+                group_by="userId",
             )
             .agg(
                 *(pl.col(feat) for feat in features),
@@ -102,7 +140,7 @@ class PreprocessingMixin:
 
         max_seq_len = grouped_by_user.select(pl.col("seq_len").max()).item()
         split_grouped_by_user = PreprocessingMixin._ordered_train_test_split(
-            grouped_by_user, "max_timestamp", 0.8
+            grouped_by_user, "max_timestamp", train_split
         )
         padded_history = (
             split_grouped_by_user.with_columns(pad_len=max_seq_len - pl.col("seq_len"))

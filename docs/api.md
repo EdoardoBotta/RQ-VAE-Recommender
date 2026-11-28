@@ -116,6 +116,14 @@ IDs and can prepend a hashed user embedding.
 The data backends download their public source data on first use and cache
 processed tensors below the configured dataset root.
 
+`ItemData` and `SeqData` accept `item_text_encoder`,
+`item_text_encoder_revision`, `item_text_batch_size`, and `item_text_device` as
+backend keyword arguments. `ItemData.feature_dim` is the text encoder's output
+width, and `ItemData.preprocessing` records the encoder, requested revision,
+and width. Item batches expose text embeddings without appended genre columns.
+MovieLens supports `ItemData`/tokenizer training; retrieval training is Amazon-only.
+See [reproducibility](reproducibility.md) for cache migration and compatibility.
+
 ## Training entry points
 
 The installed commands are equivalent to the repository scripts:
@@ -128,3 +136,9 @@ rqvae-train-decoder CONFIG_PATH
 Both parse a gin configuration file before calling their `train` function.
 Every training argument can therefore be set in a checked-in configuration
 without modifying Python code.
+
+The same four text-encoder options are gin parameters on each `train` function.
+`seed` optionally seeds Python, NumPy, and PyTorch through Accelerate; leaving
+it `None` preserves stochastic initialization. The input dimension is validated
+against the encoder's feature width before model training. New checkpoints also
+record and validate preprocessing identity on resume and tokenizer reuse.

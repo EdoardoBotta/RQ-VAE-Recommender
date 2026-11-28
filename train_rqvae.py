@@ -5,8 +5,10 @@ import numpy as np
 import wandb
 
 from accelerate import Accelerator
+from accelerate.utils import set_seed
 from data.processed import ItemData
 from data.processed import RecDataset
+from data.processed import validate_features
 from data.utils import batch_to
 from data.utils import cycle
 from data.utils import next_batch
@@ -52,7 +54,14 @@ def train(
     vae_sim_vq=False,
     vae_n_layers=3,
     dataset_split="beauty",
+    item_text_encoder="sentence-transformers/sentence-t5-xxl",
+    item_text_encoder_revision=None,
+    item_text_batch_size=2,
+    item_text_device=None,
+    seed=None,
 ):
+    if seed is not None:
+        set_seed(seed)
     if wandb_logging:
         params = locals()
 
@@ -78,7 +87,12 @@ def train(
         force_process=force_dataset_process,
         train_test_split="train" if do_eval else "all",
         split=dataset_split,
+        item_text_encoder=item_text_encoder,
+        item_text_encoder_revision=item_text_encoder_revision,
+        item_text_batch_size=item_text_batch_size,
+        item_text_device=item_text_device,
     )
+    validate_features(train_dataset, vae_input_dim, pretrained_rqvae_path)
     train_sampler = BatchSampler(RandomSampler(train_dataset), batch_size, False)
     train_dataloader = DataLoader(
         train_dataset,
@@ -95,6 +109,10 @@ def train(
             force_process=False,
             train_test_split="eval",
             split=dataset_split,
+            item_text_encoder=item_text_encoder,
+            item_text_encoder_revision=item_text_encoder_revision,
+            item_text_batch_size=item_text_batch_size,
+            item_text_device=item_text_device,
         )
         eval_sampler = BatchSampler(RandomSampler(eval_dataset), batch_size, False)
         eval_dataloader = DataLoader(
@@ -111,6 +129,10 @@ def train(
             force_process=False,
             train_test_split="all",
             split=dataset_split,
+            item_text_encoder=item_text_encoder,
+            item_text_encoder_revision=item_text_encoder_revision,
+            item_text_batch_size=item_text_batch_size,
+            item_text_device=item_text_device,
         )
         if do_eval
         else train_dataset
@@ -171,7 +193,7 @@ def train(
         disable=not accelerator.is_main_process,
     ) as pbar:
         losses = [[], [], []]
-        for iter in range(start_iter, start_iter + 1 + iterations):
+        for iter in range(start_iter, start_iter + iterations):
             model.train()
             total_loss = 0
             t = 0.2
@@ -200,7 +222,7 @@ def train(
             losses[0] = losses[0][-1000:]
             losses[1] = losses[1][-1000:]
             losses[2] = losses[2][-1000:]
-            if iter % 100 == 0:
+            if iter == start_iter or iter % 100 == 0:
                 print_loss = np.mean(losses[0])
                 print_rec_loss = np.mean(losses[1])
                 print_vae_loss = np.mean(losses[2])
@@ -233,7 +255,7 @@ def train(
                     **emb_norms_avg_log,
                 }
 
-            if do_eval and ((iter + 1) % eval_every == 0 or iter + 1 == iterations):
+            if do_eval and ((iter + 1) % eval_every == 0 or iter + 1 == start_iter + iterations):
                 model.eval()
                 with tqdm(
                     eval_dataloader, desc=f"Eval {iter + 1}", disable=True
@@ -256,12 +278,13 @@ def train(
                     id_diversity_log["eval_rqvae_loss"] = eval_losses[2]
 
             if accelerator.is_main_process:
-                if (iter + 1) % save_model_every == 0 or iter + 1 == iterations:
+                if (iter + 1) % save_model_every == 0 or iter + 1 == start_iter + iterations:
                     state = {
                         "iter": iter,
                         "model": model.state_dict(),
                         "model_config": model.config,
                         "optimizer": optimizer.state_dict(),
+                        "preprocessing": train_dataset.preprocessing,
                     }
 
                     if not os.path.exists(save_dir_root):
@@ -269,7 +292,7 @@ def train(
 
                     torch.save(state, save_dir_root + f"checkpoint_{iter}.pt")
 
-                if (iter + 1) % eval_every == 0 or iter + 1 == iterations:
+                if (iter + 1) % eval_every == 0 or iter + 1 == start_iter + iterations:
                     tokenizer.reset()
                     model.eval()
 

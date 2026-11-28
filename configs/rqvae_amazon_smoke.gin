@@ -1,0 +1,27 @@
+import data.processed
+import modules.quantize
+
+# scripts/review_smoke.py prepares a tiny synthetic P5-format dataset here.
+train.dataset=%data.processed.RecDataset.AMAZON
+train.dataset_folder="out/review-smoke/dataset"
+train.dataset_split="beauty"
+train.item_text_encoder="sentence-transformers/all-MiniLM-L6-v2"
+train.item_text_encoder_revision="1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+train.seed=13
+train.item_text_device="cpu"
+train.item_text_batch_size=8
+train.vae_input_dim=384
+train.vae_n_cat_feats=0
+train.vae_hidden_dims=[32, 16]
+train.vae_embed_dim=8
+train.vae_codebook_size=8
+train.vae_n_layers=2
+train.vae_codebook_mode=%modules.quantize.QuantizeForwardMode.STE
+train.iterations=2
+train.batch_size=8
+train.use_kmeans_init=True
+train.do_eval=True
+train.eval_every=2
+train.save_model_every=2
+train.wandb_logging=False
+train.save_dir_root="out/review-smoke/rqvae/"

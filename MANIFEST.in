@@ -1,0 +1,6 @@
+include CITATION.cff CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md SUPPORT.md
+include paper.md paper.bib
+recursive-include configs *.gin
+recursive-include docs *.md *.json
+recursive-include scripts *.py
+recursive-include tests *.py

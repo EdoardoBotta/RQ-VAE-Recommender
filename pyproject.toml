@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rqvae-recommender"
-version = "1.0.1"
+version = "1.0.3.dev0"
 description = "PyTorch semantic-ID tokenization and generative retrieval for recommender systems"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -54,7 +54,7 @@ Homepage = "https://github.com/EdoardoBotta/RQ-VAE-Recommender"
 Documentation = "https://github.com/EdoardoBotta/RQ-VAE-Recommender#readme"
 Issues = "https://github.com/EdoardoBotta/RQ-VAE-Recommender/issues"
 Repository = "https://github.com/EdoardoBotta/RQ-VAE-Recommender"
-Archive = "https://doi.org/10.5281/zenodo.22076163"
+Archive = "https://doi.org/10.5281/zenodo.22076162"
 
 [project.scripts]
 rqvae-train = "train_rqvae:main"
