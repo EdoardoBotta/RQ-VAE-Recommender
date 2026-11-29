@@ -112,7 +112,7 @@ simultaneously.
 The project has been publicly developed since June 2024 and, as of August 2026,
 has received more than 840 GitHub stars and 120 forks, with external issues and
 pull requests documenting use and extension by the community. A pretrained
-Amazon Beauty tokenizer is distributed through Hugging Face, and version 1.0.2
+Amazon Beauty tokenizer is distributed through Hugging Face, and version 1.0.3
 is preserved in a citable Zenodo archive [@botta2026rqvae].
 
 More directly, Hu et al. based all public-dataset experiments for their QuaSID

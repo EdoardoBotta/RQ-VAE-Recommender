@@ -7,9 +7,9 @@ authors:
     affiliation: "Independent Researcher"
     email: "botta.edoardo@gmail.com"
     orcid: "https://orcid.org/0009-0003-6246-8477"
-version: "1.0.2"
-date-released: 2026-08-31
-doi: "10.5281/zenodo.22200053"
+version: "1.0.3"
+date-released: 2026-11-29
+url: "https://github.com/EdoardoBotta/RQ-VAE-Recommender/releases/tag/v1.0.3"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.22076162"

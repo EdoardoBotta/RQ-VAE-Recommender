@@ -3,7 +3,20 @@
 Notable user-visible changes are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 1.0.3 - 2026-11-29
+
+- Make text encoders, revisions, encoding batches and devices configurable;
+  separate feature caches and validate checkpoint compatibility.
+- Add small-model CPU checks on real Beauty data and an ML1M tokenizer config.
+- Fix preprocessing reloads, training/resume update counts, catalog-constrained
+  generation and singleton feature shapes in the rotation-trick helper.
+- Check the P5 archive checksum, improve download errors and parse metadata as
+  literals.
+- Remove the unsupported MovieLens retriever config and unrelated CUDA lockfile;
+  disable W&B in examples and clarify supported workflows and RAM budgets.
+- Synchronize release, citation and archive metadata for the JOSS review.
+
+## 1.0.2 - 2026-08-31
 
 - Add standards-based Python packaging and command-line entry points.
 - Add automated tests, continuous integration, and JOSS paper validation.
