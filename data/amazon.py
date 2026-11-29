@@ -1,6 +1,6 @@
+import ast
 import gzip
 import json
-import numpy as np
 import os
 import os.path as osp
 import pandas as pd
@@ -9,6 +9,7 @@ import torch
 
 from collections import defaultdict
 from data.preprocessing import PreprocessingMixin
+from data.downloads import verify_p5_archive
 from torch_geometric.data import download_google_url
 from torch_geometric.data import extract_zip
 from torch_geometric.data import HeteroData
@@ -20,9 +21,9 @@ from typing import Optional
 
 
 def parse(path):
-    g = gzip.open(path, "r")
-    for l in g:
-        yield eval(l)
+    with gzip.open(path, "rt", encoding="utf-8") as stream:
+        for line in stream:
+            yield ast.literal_eval(line)
 
 
 class AmazonReviews(InMemoryDataset, PreprocessingMixin):
@@ -36,10 +37,18 @@ class AmazonReviews(InMemoryDataset, PreprocessingMixin):
         transform: Optional[Callable] = None,
         pre_transform: Optional[Callable] = None,
         force_reload: bool = False,
+        item_text_encoder="sentence-transformers/sentence-t5-xxl",
+        item_text_encoder_revision=None,
+        item_text_batch_size=2,
+        item_text_device=None,
     ) -> None:
         self.split = split
+        self._configure_text_encoder(
+            item_text_encoder, item_text_encoder_revision,
+            item_text_batch_size, item_text_device,
+        )
         super(AmazonReviews, self).__init__(
-            root, transform, pre_transform, force_reload
+            root, transform, pre_transform, force_reload=force_reload
         )
         self.load(self.processed_paths[0], data_cls=HeteroData)
 
@@ -49,10 +58,11 @@ class AmazonReviews(InMemoryDataset, PreprocessingMixin):
 
     @property
     def processed_file_names(self) -> str:
-        return f"data_{self.split}.pt"
+        return f"data_{self.split}_{self.text_cache_suffix}.pt"
 
     def download(self) -> None:
         path = download_google_url(self.gdrive_id, self.root, self.gdrive_filename)
+        verify_p5_archive(path)
         extract_zip(path, self.root)
         os.remove(path)
         folder = osp.join(self.root, "data")
@@ -148,12 +158,7 @@ class AmazonReviews(InMemoryDataset, PreprocessingMixin):
         )
 
         item_emb = self._encode_text_feature(sentences)
-        data["item"].x = item_emb
-        data["item"].text = np.array(sentences)
-
-        gen = torch.Generator()
-        gen.manual_seed(42)
-        data["item"].is_train = torch.rand(item_emb.shape[0], generator=gen) > 0.05
+        self._set_item_features(data, item_emb, sentences)
 
         self.save([data], self.processed_paths[0])
 

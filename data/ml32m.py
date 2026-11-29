@@ -51,11 +51,26 @@ class MovieLens32M(InMemoryDataset):
 
 class RawMovieLens32M(MovieLens32M, PreprocessingMixin):
     def __init__(
-        self, root, transform=None, pre_transform=None, force_reload=False, split=None
+        self, root, transform=None, pre_transform=None, force_reload=False, split=None,
+        item_text_encoder="sentence-transformers/sentence-t5-xxl",
+        item_text_encoder_revision=None, item_text_batch_size=2,
+        item_text_device=None,
     ) -> None:
+        self._configure_text_encoder(
+            item_text_encoder, item_text_encoder_revision,
+            item_text_batch_size, item_text_device,
+        )
         super(RawMovieLens32M, self).__init__(
             root, transform, pre_transform, force_reload
         )
+
+    @property
+    def processed_file_names(self):
+        return f"data_{self.text_cache_suffix}.pt"
+
+    @property
+    def has_process(self):
+        return True
 
     def _load_ratings(self):
         return pd.read_csv(self.raw_paths[2])
@@ -74,14 +89,12 @@ class RawMovieLens32M(MovieLens32M, PreprocessingMixin):
         genres = self._process_genres(
             df["genres"].str.get_dummies("|").values, one_hot=True
         )
-        genres = torch.from_numpy(genres).to(torch.float)
+        genres = torch.from_numpy(genres.copy()).to(torch.float)
 
         titles_text = df["title"].apply(lambda s: s.split("(")[0].strip()).tolist()
         titles_emb = self._encode_text_feature(titles_text)
 
-        x = torch.cat([titles_emb, genres], axis=1)
-
-        data["item"].x = x
+        self._set_item_features(data, titles_emb, titles_text, genres)
         # Process user data:
         full_df = pd.DataFrame({"userId": ratings_df["userId"].unique()})
         df = self._remove_low_occurrence(ratings_df, full_df, "userId")

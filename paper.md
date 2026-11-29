@@ -28,7 +28,9 @@ residual-quantized variational autoencoder (RQ-VAE). A Transformer then learns
 to generate the semantic ID of the next item from a user's interaction history.
 The repository connects data preparation, semantic tokenization, collision
 handling, constrained generation, and ranking evaluation in a reproducible
-two-stage workflow.
+two-stage Amazon Reviews workflow. A semantic ID is a short code learned from
+an item's description; predicting this code lets the retriever generate an item
+identifier from a user's history.
 
 # Statement of need
 
@@ -45,10 +47,11 @@ training, corpus-constrained decoding, and top-$K$ evaluation.
 recommendation, learned discrete item representations, vector-quantization
 optimization, and semantic-ID collisions. Its purpose is reproducible training,
 not inference from pretrained checkpoints. Executable gin configurations and
-end-to-end PyTorch loops let users locally reproduce data preparation,
-semantic-ID and retriever training, and ranking evaluation for the supported
-Amazon and MovieLens workflows; optional experiment tracking and CPU tests
-support this process. The software runs on a variety of PyTorch-supported
+end-to-end PyTorch loops cover data preparation, semantic-ID and retriever
+training, and ranking evaluation for Amazon Reviews. MovieLens 1M and 32M
+support data preparation and semantic-ID tokenizer training only; MovieLens
+retriever training is not currently supported. Optional experiment tracking
+and CPU tests support verification. The software runs on a variety of PyTorch-supported
 hardware, including Apple silicon. As a concrete modest-resource configuration,
 the author trains the full pipeline locally on an Apple M4 Pro with 48 GB of
 unified memory rather than data-center hardware.
@@ -109,7 +112,7 @@ simultaneously.
 The project has been publicly developed since June 2024 and, as of August 2026,
 has received more than 840 GitHub stars and 120 forks, with external issues and
 pull requests documenting use and extension by the community. A pretrained
-Amazon Beauty tokenizer is distributed through Hugging Face, and version 1.0.1
+Amazon Beauty tokenizer is distributed through Hugging Face, and version 1.0.2
 is preserved in a citable Zenodo archive [@botta2026rqvae].
 
 More directly, Hu et al. based all public-dataset experiments for their QuaSID
@@ -128,6 +131,10 @@ tests, repository documentation, and this manuscript. It did not make the core
 research or software-design decisions. The author reviewed and validated the
 AI-assisted code changes. The documentation and manuscript were checked against
 the implementation, cited sources, and automated validation results.
+
+Codex also assisted with reviewer-requested code and documentation revisions,
+CPU verification, and draft responses in November 2026. Final review of those
+revisions and responses remains the author's responsibility.
 
 # Acknowledgements
 

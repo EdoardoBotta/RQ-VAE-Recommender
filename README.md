@@ -6,6 +6,11 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22076162.svg)](https://doi.org/10.5281/zenodo.22076162)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+The DOI badge identifies all versions and resolves to the latest archived release.
+The latest archived release is **v1.0.2**
+([version DOI](https://doi.org/10.5281/zenodo.22200053)); this branch contains
+the **1.0.3.dev0** review revisions, which have not yet been released or archived.
+
 RQ-VAE Recommender is a PyTorch implementation of semantic-ID tokenization and
 generative retrieval for recommender-system research. It implements the
 two-stage workflow introduced by *Recommender Systems with Generative
@@ -71,6 +76,10 @@ python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
+On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1`
+instead of `source .venv/bin/activate`; in Command Prompt use
+`.venv\Scripts\activate.bat`.
+
 The `requirements.txt` file remains available for environments that use a
 requirements-based workflow. To install development and test tools, use:
 
@@ -82,6 +91,46 @@ pytest
 The unit tests run on CPU without downloading datasets or model weights. The
 training data are downloaded automatically on first use and cached under the
 configured dataset directory.
+
+### Hardware requirements
+
+Recommended system-RAM budgets for one process (estimates, not tested minima):
+
+| Setup | RAM |
+| --- | ---: |
+| MiniLM + RQ-VAE tokenizer, Beauty or ML1M | **8 GB** |
+| MiniLM + RQ-VAE tokenizer, full ML32M | **32 GB** |
+| Default sentence-T5-XXL + tokenizer, Beauty or ML1M | **32 GB** |
+| Default sentence-T5-XXL + tokenizer, full ML32M | **64 GB** |
+| Small Beauty retriever: 1 layer, width 64, batch 32, 2 beams | **8 GB** |
+| Standard Beauty retriever: 4 layers, width 384, batch 64, 10 beams | **8 GB** |
+| Standard Beauty retriever: batch 640, otherwise as above | **32 GB** |
+
+Tokenizer budgets include preprocessing; retrievers assume cached features.
+Stages run separately, so budget for the largest stage. These estimates assume
+FP32 model storage; GPU VRAM needs separate assessment. The XXL budgets have
+not been validated by a complete fresh-preprocessing run, and the default XXL
+setup failed on the reviewer's 8 GB machine. Its model download alone is 9.7 GB.
+MiniLM is a newly added optional encoder for smaller verification runs; it
+requires retraining the tokenizer and has not been shown to preserve XXL's
+recommendation quality.
+
+### Small-model CPU check
+
+For a small-model CPU check on the actual Beauty dataset, run these commands
+from your activated environment in a macOS/Linux shell:
+
+```bash
+ACCELERATE_USE_CPU=true TORCHDYNAMO_DISABLE=1 rqvae-train configs/rqvae_amazon_cpu_check.gin
+ACCELERATE_USE_CPU=true TORCHDYNAMO_DISABLE=1 rqvae-train-decoder configs/decoder_amazon_cpu_check.gin
+```
+
+These two-step configurations train a new tokenizer and a small retriever, save
+checkpoints, and evaluate rankings. They download the actual dataset on first
+use and need no W&B account. They are functionality checks, not reproduction
+of the research configuration's benchmark scores. For PowerShell, set
+`$env:ACCELERATE_USE_CPU="true"` and `$env:TORCHDYNAMO_DISABLE="1"`, then run the
+commands without the variable prefixes.
 
 ## Quick API example
 
@@ -151,6 +200,35 @@ The checked-in MovieLens configuration trains the semantic-ID tokenizer only:
 rqvae-train configs/rqvae_ml32m.gin
 ```
 
+MovieLens 1M also has a tokenizer configuration:
+
+```bash
+rqvae-train configs/rqvae_ml1m.gin
+```
+
+MovieLens retrieval training is not supported. The obsolete
+`configs/decoder_ml32m.gin` has been removed.
+
+All shipped configurations disable Weights & Biases logging. To enable this
+optional service, set `train.wandb_logging=True` in your gin file and authenticate
+with W&B when prompted. The verification workflow needs no W&B account.
+
+Both training functions accept `train.item_text_encoder`,
+`train.item_text_encoder_revision`, `train.item_text_batch_size`, and
+`train.item_text_device`. Set `train.vae_input_dim` to the selected encoder's
+output width. Use the same encoder/revision and tokenizer checkpoint in both
+stages; equal dimensions alone do not make different encoders compatible.
+Processed caches are separated by encoder/revision. Existing unlabelled
+`data_*.pt` caches are regenerated on first use of this revision. New checkpoints
+record the encoder/revision/feature width and reject incompatible reuse; changing
+the encoder requires a newly trained tokenizer.
+
+The Amazon backend downloads the third-party P5 archive (1.26 GB) and verifies
+its SHA-256 before extraction:
+`511eba3f76facff1829339c0ef10a273207a25fd8bb97181331505d3cbea7238`.
+The [source download](https://drive.usercontent.google.com/download?id=1qGxgmx7G_WB7JE4Cn_bEcZ_o_NAJLE3G&confirm=t)
+is hosted by a third party; no project-controlled mirror is provided.
+
 Full configurations are research-scale workloads. Runtime and memory needs vary
 with the dataset, batch size, text-embedding model, and accelerator. See
 [Reproducibility and verification](docs/reproducibility.md) for what to record
@@ -174,7 +252,7 @@ The repository has been used as the open-source RQ-VAE recommender framework for
 the public-dataset experiments in *Stop Treating Collisions Equally:
 Qualification-Aware Semantic ID Learning for Recommendation at Industrial
 Scale*. The source release is preserved on
-[Zenodo](https://doi.org/10.5281/zenodo.22076163).
+[Zenodo](https://doi.org/10.5281/zenodo.22200053) for v1.0.2.
 
 ## Citation
 
@@ -184,10 +262,10 @@ If this software supports your research, cite the archived release:
 @software{botta2026rqvae,
   author  = {Edoardo Botta},
   title   = {RQ-VAE Recommender},
-  version = {1.0.1},
+  version = {1.0.2},
   year    = {2026},
-  doi     = {10.5281/zenodo.22076163},
-  url     = {https://doi.org/10.5281/zenodo.22076163}
+  doi     = {10.5281/zenodo.22200053},
+  url     = {https://doi.org/10.5281/zenodo.22200053}
 }
 ```
 

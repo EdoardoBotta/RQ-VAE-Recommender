@@ -1,5 +1,4 @@
 import gin
-import os
 import random
 import torch
 
@@ -10,7 +9,6 @@ from data.schemas import SeqBatch
 from enum import Enum
 from torch import Tensor
 from torch.utils.data import Dataset
-from typing import Optional
 
 PROCESSED_MOVIE_LENS_SUFFIX = "/processed/data.pt"
 
@@ -36,6 +34,33 @@ DATASET_NAME_TO_MAX_SEQ_LEN = {
 }
 
 
+def validate_features(dataset, input_dim, checkpoint_path=None):
+    """Reject dimension mismatches and reuse of a different encoder's checkpoint."""
+    if dataset.feature_dim != input_dim:
+        raise ValueError(
+            f"Encoder produces {dataset.feature_dim} features, but vae_input_dim="
+            f"{input_dim}. Set vae_input_dim to the encoder's output width."
+        )
+    if checkpoint_path is None:
+        return
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    previous = checkpoint.get("preprocessing")
+    if previous is None:
+        if (
+            dataset.preprocessing["encoder"] != "sentence-transformers/sentence-t5-xxl"
+            or dataset.preprocessing["revision"] is not None
+        ):
+            raise ValueError(
+                "This legacy checkpoint has no encoder metadata. Use the original "
+                "sentence-t5-xxl encoder or train a new tokenizer checkpoint."
+            )
+    elif previous != dataset.preprocessing:
+        raise ValueError(
+            "Checkpoint preprocessing does not match this dataset's text encoder "
+            "and revision. Use matching features or train a new tokenizer."
+        )
+
+
 class ItemData(Dataset):
     def __init__(
         self,
@@ -48,25 +73,33 @@ class ItemData(Dataset):
     ) -> None:
 
         raw_dataset_class = DATASET_NAME_TO_RAW_DATASET[dataset]
-        max_seq_len = DATASET_NAME_TO_MAX_SEQ_LEN[dataset]
-
-        raw_data = raw_dataset_class(root=root, *args, **kwargs)
-
-        processed_data_path = raw_data.processed_paths[0]
-        if not os.path.exists(processed_data_path) or force_process:
-            raw_data.process(max_seq_len=max_seq_len)
+        raw_data = raw_dataset_class(
+            root=root, *args, force_reload=force_process, **kwargs
+        )
+        graph = raw_data.get(0)
 
         if train_test_split == "train":
-            filt = raw_data.data["item"]["is_train"]
+            filt = graph["item"]["is_train"]
         elif train_test_split == "eval":
-            filt = ~raw_data.data["item"]["is_train"]
+            filt = ~graph["item"]["is_train"]
         elif train_test_split == "all":
-            filt = torch.ones_like(raw_data.data["item"]["x"][:, 0], dtype=bool)
+            filt = torch.ones_like(graph["item"]["x"][:, 0], dtype=bool)
+        else:
+            raise ValueError("train_test_split must be 'train', 'eval', or 'all'.")
 
         self.item_data, self.item_text = (
-            raw_data.data["item"]["x"][filt],
-            raw_data.data["item"]["text"][filt],
+            graph["item"]["x"][filt],
+            [
+                text for text, keep in zip(graph["item"]["text"], filt.tolist())
+                if keep
+            ],
         )
+        self.feature_dim = graph["item"].text_embedding_dim
+        self.preprocessing = {
+            "encoder": raw_data.item_text_encoder,
+            "revision": raw_data.item_text_encoder_revision,
+            "feature_dim": self.feature_dim,
+        }
 
     def __len__(self):
         return self.item_data.shape[0]
@@ -75,7 +108,7 @@ class ItemData(Dataset):
         item_ids = (
             torch.tensor(idx).unsqueeze(0) if not isinstance(idx, torch.Tensor) else idx
         )
-        x = self.item_data[idx, :768]
+        x = self.item_data[idx, : self.feature_dim]
         return SeqBatch(
             user_ids=-1 * torch.ones_like(item_ids.squeeze(0)),
             ids=item_ids,
@@ -103,25 +136,28 @@ class SeqData(Dataset):
         raw_dataset_class = DATASET_NAME_TO_RAW_DATASET[dataset]
         max_seq_len = DATASET_NAME_TO_MAX_SEQ_LEN[dataset]
 
-        raw_data = raw_dataset_class(root=root, *args, **kwargs)
-
-        processed_data_path = raw_data.processed_paths[0]
-        if not os.path.exists(processed_data_path) or force_process:
-            raw_data.process(max_seq_len=max_seq_len)
+        raw_data = raw_dataset_class(
+            root=root, *args, force_reload=force_process, **kwargs
+        )
+        graph = raw_data.get(0)
 
         split = "train" if is_train else "test"
         self.subsample = subsample
-        self.sequence_data = raw_data.data[("user", "rated", "item")]["history"][split]
+        self.sequence_data = graph[("user", "rated", "item")]["history"][split]
 
         if not self.subsample:
             self.sequence_data["itemId"] = torch.nn.utils.rnn.pad_sequence(
-                [torch.tensor(l[-max_seq_len:]) for l in self.sequence_data["itemId"]],
+                [
+                    torch.as_tensor(l[-max_seq_len:]).clone()
+                    for l in self.sequence_data["itemId"]
+                ],
                 batch_first=True,
                 padding_value=-1,
             )
 
         self._max_seq_len = max_seq_len
-        self.item_data = raw_data.data["item"]["x"]
+        self.item_data = graph["item"]["x"]
+        self.feature_dim = graph["item"].text_embedding_dim
         self.split = split
 
     @property
@@ -176,10 +212,11 @@ class SeqData(Dataset):
             item_ids_fut = self.sequence_data["itemId_fut"][idx]
 
         assert (item_ids >= -1).all(), "Invalid movie id found"
-        x = self.item_data[item_ids, :768]
+        feature_dim = getattr(self, "feature_dim", 768)
+        x = self.item_data[item_ids, :feature_dim]
         x[item_ids == -1] = -1
 
-        x_fut = self.item_data[item_ids_fut, :768]
+        x_fut = self.item_data[item_ids_fut, :feature_dim]
         x_fut[item_ids_fut == -1] = -1
 
         return SeqBatch(

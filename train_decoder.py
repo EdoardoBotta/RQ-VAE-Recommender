@@ -4,9 +4,11 @@ import torch
 import wandb
 
 from accelerate import Accelerator
+from accelerate.utils import set_seed
 from data.processed import ItemData
 from data.processed import RecDataset
 from data.processed import SeqData
+from data.processed import validate_features
 from data.utils import batch_to
 from data.utils import cycle
 from data.utils import next_batch
@@ -63,9 +65,19 @@ def train(
     should_add_sep_token=True,
     num_user_bins=None,
     top_k_eval_list=[1, 5, 10],
+    item_text_encoder="sentence-transformers/sentence-t5-xxl",
+    item_text_encoder_revision=None,
+    item_text_batch_size=2,
+    item_text_device=None,
+    seed=None,
 ):
+    if seed is not None:
+        set_seed(seed)
     if dataset != RecDataset.AMAZON:
-        raise Exception(f"Dataset currently not supported: {dataset}.")
+        raise ValueError(
+            "Retrieval training supports Amazon Reviews only. "
+            "MovieLens 1M and 32M support tokenizer training only."
+        )
 
     if wandb_logging:
         params = locals()
@@ -86,13 +98,23 @@ def train(
         dataset=dataset,
         force_process=force_dataset_process,
         split=dataset_split,
+        item_text_encoder=item_text_encoder,
+        item_text_encoder_revision=item_text_encoder_revision,
+        item_text_batch_size=item_text_batch_size,
+        item_text_device=item_text_device,
     )
+    validate_features(item_dataset, vae_input_dim, pretrained_rqvae_path)
+    validate_features(item_dataset, vae_input_dim, pretrained_decoder_path)
     train_dataset = SeqData(
         root=dataset_folder,
         dataset=dataset,
         is_train=True,
         subsample=train_data_subsample,
         split=dataset_split,
+        item_text_encoder=item_text_encoder,
+        item_text_encoder_revision=item_text_encoder_revision,
+        item_text_batch_size=item_text_batch_size,
+        item_text_device=item_text_device,
     )
     eval_dataset = SeqData(
         root=dataset_folder,
@@ -100,6 +122,10 @@ def train(
         is_train=False,
         subsample=False,
         split=dataset_split,
+        item_text_encoder=item_text_encoder,
+        item_text_encoder_revision=item_text_encoder_revision,
+        item_text_batch_size=item_text_batch_size,
+        item_text_device=item_text_device,
     )
 
     train_dataloader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
@@ -172,7 +198,7 @@ def train(
         total=start_iter + iterations,
         disable=not accelerator.is_main_process,
     ) as pbar:
-        for iter in range(iterations):
+        for iter in range(start_iter, start_iter + iterations):
             model.train()
             total_loss = 0.0
             optimizer.zero_grad()
@@ -246,12 +272,13 @@ def train(
                 metrics_accumulator.reset()
 
             if accelerator.is_main_process:
-                if (iter + 1) % save_model_every == 0 or iter + 1 == iterations:
+                if (iter + 1) % save_model_every == 0 or iter + 1 == start_iter + iterations:
                     state = {
                         "iter": iter,
                         "model": model.state_dict(),
                         "optimizer": optimizer.state_dict(),
                         "scheduler": lr_scheduler.state_dict(),
+                        "preprocessing": item_dataset.preprocessing,
                     }
 
                     if not os.path.exists(save_dir_root):
