@@ -44,10 +44,9 @@ be disabled with `train.wandb_logging=False` in a gin configuration.
 
 ## Public artifacts
 
-- Source releases are archived at
-  [Zenodo](https://doi.org/10.5281/zenodo.22076162), the concept DOI for all
-  versions. The [v1.0.3 release page](https://github.com/EdoardoBotta/RQ-VAE-Recommender/releases/tag/v1.0.3)
-  provides the version-specific DOI.
+- Source release v1.0.3 is archived at
+  [Zenodo](https://doi.org/10.5281/zenodo.24664037). The
+  [concept DOI](https://doi.org/10.5281/zenodo.22076162) identifies all versions.
 - A trained Amazon Beauty RQ-VAE checkpoint is available from
   [Hugging Face](https://huggingface.co/edobotta/rqvae-amazon-beauty).
 - Additional repository checkpoints are examples, not substitutes for reporting

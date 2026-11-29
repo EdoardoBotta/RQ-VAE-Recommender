@@ -7,8 +7,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 The DOI badge identifies all versions and resolves to the latest archived release.
-This release is **v1.0.3**. Its [release page](https://github.com/EdoardoBotta/RQ-VAE-Recommender/releases/tag/v1.0.3)
-provides the release notes and version-specific archival DOI.
+This release is **v1.0.3**, archived at [its version DOI](https://doi.org/10.5281/zenodo.24664037).
+The [release page](https://github.com/EdoardoBotta/RQ-VAE-Recommender/releases/tag/v1.0.3)
+provides the release notes.
 
 RQ-VAE Recommender is a PyTorch implementation of semantic-ID tokenization and
 generative retrieval for recommender-system research. It implements the
@@ -251,9 +252,7 @@ The repository has been used as the open-source RQ-VAE recommender framework for
 the public-dataset experiments in *Stop Treating Collisions Equally:
 Qualification-Aware Semantic ID Learning for Recommendation at Industrial
 Scale*. The source release is preserved on
-[Zenodo](https://doi.org/10.5281/zenodo.22076162); the
-[v1.0.3 release page](https://github.com/EdoardoBotta/RQ-VAE-Recommender/releases/tag/v1.0.3)
-provides its version-specific DOI.
+[Zenodo](https://doi.org/10.5281/zenodo.24664037) for v1.0.3.
 
 ## Citation
 
@@ -265,7 +264,8 @@ If this software supports your research, cite the archived release:
   title   = {RQ-VAE Recommender},
   version = {1.0.3},
   year    = {2026},
-  url     = {https://github.com/EdoardoBotta/RQ-VAE-Recommender/releases/tag/v1.0.3}
+  doi     = {10.5281/zenodo.24664037},
+  url     = {https://doi.org/10.5281/zenodo.24664037}
 }
 ```
 
