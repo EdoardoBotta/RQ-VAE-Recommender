@@ -98,7 +98,6 @@ Recommended system-RAM budgets for one process (estimates, not tested minima):
 
 | Setup | RAM |
 | --- | ---: |
-| Tiny CPU verification | **4 GB** |
 | MiniLM + RQ-VAE tokenizer, Beauty or ML1M | **8 GB** |
 | MiniLM + RQ-VAE tokenizer, full ML32M | **32 GB** |
 | Default sentence-T5-XXL + tokenizer, Beauty or ML1M | **32 GB** |
@@ -116,21 +115,7 @@ MiniLM is a newly added optional encoder for smaller verification runs; it
 requires retraining the tokenizer and has not been shown to preserve XXL's
 recommendation quality.
 
-### Complete CPU verification
-
-From the repository root after installation:
-
-```bash
-python scripts/review_smoke.py
-```
-
-This creates a tiny synthetic P5-format catalog, encodes its actual text, runs
-both training entry points, saves/reloads the tokenizer checkpoint, and computes
-ranking metrics. It downloads the small encoder on first use. Use
-`python scripts/review_smoke.py --offline` once its weights are cached. Logs,
-checkpoints, and a report of versions, elapsed time, and peak subprocess memory
-are written to `out/review-smoke/`. This is a functionality check; its synthetic
-ranking scores are not benchmark results.
+### Small-model CPU check
 
 For a small-model CPU check on the actual Beauty dataset, run these commands
 from your activated environment in a macOS/Linux shell:

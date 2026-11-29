@@ -1,7 +1,7 @@
 import gzip
 import hashlib
+import json
 from pathlib import Path
-import runpy
 from types import SimpleNamespace
 import zipfile
 
@@ -13,11 +13,27 @@ from data.amazon import parse
 from data.downloads import verify_p5_archive
 from data.processed import ItemData, RecDataset, validate_features
 
-# This is a source-tree verification script, not an installed Python package.
-# Load it explicitly so the pytest console command works like python -m pytest.
-prepare_fixture = runpy.run_path(
-    str(Path(__file__).resolve().parents[1] / "scripts" / "review_smoke.py")
-)["prepare_fixture"]
+
+def prepare_fixture(root):
+    """Write 32 fictional catalog items and 12 short user sequences."""
+    root = Path(root) / "raw" / "beauty"
+    root.mkdir(parents=True, exist_ok=True)
+    mapping = {f"fixture-{i}": i + 1 for i in range(32)}
+    (root / "datamaps.json").write_text(json.dumps({"item2id": mapping}))
+    with gzip.open(root / "meta.json.gz", "wt", encoding="utf-8") as stream:
+        for i, asin in enumerate(mapping):
+            stream.write(repr({
+                "asin": asin,
+                "title": f"Example {['soap', 'shampoo', 'cream', 'brush'][i % 4]} {i}",
+                "brand": f"Fictional brand {i % 3}",
+                "categories": [["Beauty", "Synthetic example"]],
+                "price": f"{i + 1}.00",
+            }) + "\n")
+    sequences = [
+        " ".join(map(str, [u + 1] + [(u * 2 + j) % 32 + 1 for j in range(8)]))
+        for u in range(12)
+    ]
+    (root / "sequential_data.txt").write_text("\n".join(sequences) + "\n")
 
 
 @pytest.fixture
@@ -30,8 +46,7 @@ def small_encoder(monkeypatch):
 
         def encode(self, sentences, batch_size, **kwargs):
             calls.append(batch_size)
-            # Offline tests use a deterministic encoder stub; the manual smoke
-            # command separately verifies real, pinned Hugging Face weights.
+            # Offline tests use a deterministic encoder stub.
             return torch.arange(len(sentences) * 6).reshape(-1, 6).float() / 100
 
     monkeypatch.setattr("data.preprocessing.SentenceTransformer", Encoder)
