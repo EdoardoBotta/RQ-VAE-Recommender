@@ -54,7 +54,7 @@ Homepage = "https://github.com/EdoardoBotta/RQ-VAE-Recommender"
 Documentation = "https://github.com/EdoardoBotta/RQ-VAE-Recommender#readme"
 Issues = "https://github.com/EdoardoBotta/RQ-VAE-Recommender/issues"
 Repository = "https://github.com/EdoardoBotta/RQ-VAE-Recommender"
-Archive = "https://doi.org/10.5281/zenodo.22076162"
+Archive = "https://doi.org/10.5281/zenodo.24664037"
 
 [project.scripts]
 rqvae-train = "train_rqvae:main"

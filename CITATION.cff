@@ -10,6 +10,7 @@ authors:
 version: "1.0.3"
 date-released: 2026-11-29
 url: "https://github.com/EdoardoBotta/RQ-VAE-Recommender/releases/tag/v1.0.3"
+doi: "10.5281/zenodo.24664037"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.22076162"

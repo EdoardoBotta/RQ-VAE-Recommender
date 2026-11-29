@@ -5,6 +5,7 @@ Notable user-visible changes are documented here. This project follows
 
 ## 1.0.3 - 2026-11-29
 
+- Archive the release at [DOI 10.5281/zenodo.24664037](https://doi.org/10.5281/zenodo.24664037).
 - Make text encoders, revisions, encoding batches and devices configurable;
   separate feature caches and validate checkpoint compatibility.
 - Add small-model CPU checks on real Beauty data and an ML1M tokenizer config.
