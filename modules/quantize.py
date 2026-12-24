@@ -79,6 +79,12 @@ class Quantize(nn.Module):
 
         self.quantize_loss = QuantizeLoss(commitment_weight)
         self._init_weights()
+        self.register_load_state_dict_post_hook(self._mark_kmeans_initted)
+
+    @staticmethod
+    def _mark_kmeans_initted(module: "Quantize", incompatible_keys) -> None:
+        if "embedding.weight" not in incompatible_keys.missing_keys:
+            module.kmeans_initted = True
 
     @property
     def weight(self) -> Tensor:
