@@ -383,14 +383,12 @@ class EncoderDecoderRetrievalModel(nn.Module):
             if generated is None:
                 scores, idx = samp_log_p.sort(-1, descending=True)
                 top_k_idx = idx[:, :k]
-                # If fewer distinct valid candidates exist than requested beams,
-                # repeat a valid beam rather than returning invalid/padded IDs.
+                # Reuse a valid prefix for padding so every row has children.
                 missing = torch.isneginf(scores[:, :k])
                 top_k_idx = torch.where(missing, top_k_idx[:, :1], top_k_idx)
                 generated = torch.gather(samples, 1, top_k_idx).unsqueeze(
                     -1
                 )  # [B, k, 1]
-                log_probas = torch.where(missing, scores[:, :1], scores[:, :k])
                 past_kv = EncoderDecoderCache(DynamicCache(), DynamicCache())
             else:
                 scores, idx = (
@@ -418,7 +416,12 @@ class EncoderDecoderRetrievalModel(nn.Module):
                     samples.reshape(B, k * n_cands), 1, top_k_idx
                 ).unsqueeze(-1)
                 generated = torch.cat([parent_ids, new_ids], dim=-1)  # [B, k, h+1]
-                log_probas = torch.where(missing, scores[:, :1], scores[:, :k])
+
+            # Keep padding at -inf so copies of a prefix cannot crowd out its
+            # distinct children. Only fill scores for duplicates in the output.
+            log_probas = scores[:, :k]
+            if h == self.num_hierarchies - 1:
+                log_probas = torch.where(missing, log_probas[:, :1], log_probas)
 
         return generated, log_probas
 

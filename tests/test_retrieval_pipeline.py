@@ -155,3 +155,30 @@ def test_generation_keeps_sparse_catalog_constraints(vocabulary, beams, extreme_
     assert torch.isfinite(generated.log_probas).all()
     candidates = generated.sem_ids.reshape(-1, 2)
     assert (candidates[:, None, :] == corpus[None, :, :]).all(-1).any(-1).all()
+
+
+@pytest.mark.parametrize("beams", [2, 3])
+def test_generation_does_not_expand_padding_as_real_beams(beams):
+    # The only prefix through level two branches into two distinct items.
+    corpus = torch.tensor([[0, 0, 0], [0, 0, 1]])
+    model = EncoderDecoderRetrievalModel(
+        codebooks=corpus, num_hierarchies=3, num_embeddings_per_hierarchy=2,
+        t5_d_model=8, t5_num_heads=2, t5_d_ff=16, t5_num_layers=1,
+        top_k_for_generation=beams, should_add_sep_token=False,
+    ).eval()
+
+    class FixedHead(torch.nn.Module):
+        def forward(self, hidden):
+            return hidden.new_tensor([1.0, 0.0]).expand(hidden.size(0), -1)
+
+    model.decoder_mlp = torch.nn.ModuleList([FixedHead() for _ in range(3)])
+    generated, scores = model.generate(
+        attention_mask=torch.ones_like(corpus), input_ids=corpus
+    )
+
+    assert torch.equal(generated[:, :2], corpus.expand(2, -1, -1))
+    log_p = torch.log_softmax(torch.tensor([1.0, 0.0]), dim=0)
+    torch.testing.assert_close(scores[:, :2], (2 * log_p[0] + log_p).expand(2, -1))
+    if beams > len(corpus):
+        assert torch.equal(generated[:, 2], generated[:, 0])
+        torch.testing.assert_close(scores[:, 2], scores[:, 0])
