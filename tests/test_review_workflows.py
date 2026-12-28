@@ -131,6 +131,40 @@ def test_movielens_tokenizer_features(tmp_path, small_encoder, dataset):
     assert len(items.item_text) == len(items)
 
 
+def test_decoder_eval_loss_weights_uneven_batches(tmp_path, small_encoder, monkeypatch):
+    import train_decoder
+
+    monkeypatch.setenv("ACCELERATE_USE_CPU", "true")
+    monkeypatch.setattr(torch._dynamo.config, "disable", True)
+    prepare_fixture(tmp_path / "dataset")
+    logs = []
+    monkeypatch.setattr(train_decoder, "wandb", SimpleNamespace(
+        login=lambda: None, init=lambda **kwargs: None, log=logs.append, finish=lambda: None,
+    ))
+
+    model = train_decoder.EncoderDecoderRetrievalModel
+    forward = model.forward
+
+    def known_eval_loss(self, batch):
+        if self.training:
+            return forward(self, batch)
+        loss = {8: 1.0, 4: 4.0}[len(batch.user_ids)]
+        return SimpleNamespace(loss=torch.tensor(loss))
+
+    monkeypatch.setattr(model, "forward", known_eval_loss)
+    train_decoder.train(
+        dataset=RecDataset.AMAZON, dataset_folder=str(tmp_path / "dataset"),
+        save_dir_root=str(tmp_path / "decoder") + "/", dataset_split="beauty",
+        item_text_encoder="small", item_text_device="cpu", vae_input_dim=6,
+        vae_hidden_dims=[8], vae_embed_dim=4, vae_codebook_size=4, vae_n_layers=2,
+        vae_n_cat_feats=0, t5_d_model=8, t5_num_heads=2, t5_d_ff=16, t5_num_layers=1,
+        batch_size=8, iterations=1, partial_eval_every=1, wandb_logging=True, seed=13,
+    )
+
+    # The 12 users form batches of 8 and 4, with mean losses of 1 and 4.
+    assert [log["eval_loss"] for log in logs if "eval_loss" in log] == pytest.approx([2.0])
+
+
 def test_both_training_stages_save_and_reload(tmp_path, small_encoder, monkeypatch):
     import train_decoder
     import train_rqvae
