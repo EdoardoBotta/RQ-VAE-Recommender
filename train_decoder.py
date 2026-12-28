@@ -234,15 +234,20 @@ def train(
 
             if (iter + 1) % partial_eval_every == 0:
                 model.eval()
-                eval_loss = 0.0
+                eval_loss_sum = 0.0
+                eval_count = 0
                 for batch in eval_dataloader:
                     data = batch_to(batch, device)
                     tokenized_data = tokenizer(data)
                     with torch.no_grad():
-                        eval_loss = model(tokenized_data).loss.item()
+                        batch_loss = model(tokenized_data).loss.item()
+                    # The decoder averages each hierarchy's loss over the batch.
+                    batch_count = len(tokenized_data.user_ids)
+                    eval_loss_sum += batch_loss * batch_count
+                    eval_count += batch_count
 
-                if wandb_logging and accelerator.is_main_process:
-                    wandb.log({"eval_loss": eval_loss})
+                if wandb_logging and accelerator.is_main_process and eval_count:
+                    wandb.log({"eval_loss": eval_loss_sum / eval_count})
 
             if (iter + 1) % full_eval_every == 0:
                 model.eval()
